@@ -1,3 +1,19 @@
+# 2.10.16.18 – Finite WAV end-of-stream sample alignment
+
+- Retain incomplete PCM frames across arbitrary upstream HTTP reads and discard
+  only a trailing incomplete frame at EOF (at most 3 bytes for stereo 16-bit,
+  5 bytes for stereo 24-bit). Preserve all complete PCM frames within the
+  declared length and the existing one-second rounding compensation.
+- Log actual/declarative PCM byte counts, trailing fragments, exception reasons
+  and final HTTP delivery status to distinguish source length discrepancies
+  from early receiver closure. Larger shortfalls still fail visibly; no
+  multi-second silence padding or forced track transitions.
+- Hardware logs showed repeated early EOF and a ValueError at the end of a
+  seeked Tidal track. Incomplete frame handling is reproduced in regression
+  tests; whether this resolves the audible early transitions requires device
+  testing. No change to live streams, native grouping, audio formats, source
+  pacing, buffer sizes, metadata, SetNext or Spotify handoff.
+
 # 2.10.16.17 – Optional physical power for saved Frontier groups
 
 - Provider-only MA PlayerControl registration for saved static sync groups

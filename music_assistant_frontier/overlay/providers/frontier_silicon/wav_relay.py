@@ -207,6 +207,10 @@ class WavRelay:
                           loop.time() - began)
 
     async def _produce(self):
+        # HTTP read boundaries are arbitrary; finite PCM may end mid-frame.
+        # Do not publish a partial sample frame to the renderer or replay cache.
+        tail = b""
+        source_bytes = 0
         try:
             # One producer per URL and at most one source HTTP request per radio.
             # A prefetch GET for SetNext cannot start a second source concurrently.
@@ -241,6 +245,13 @@ class WavRelay:
                         self.max_source_wait = max(self.max_source_wait, loop.time() - read_started)
                         if not data:
                             break
+                        source_bytes += len(data)
+                        if not self.live:
+                            data = tail + data
+                            aligned = len(data) // self.frame_bytes * self.frame_bytes
+                            tail, data = data[aligned:], data[:aligned]
+                            if not data:
+                                continue
                         remaining = self.size - self.buffer.end
                         if remaining <= 0:
                             self.logger.warning("Frontier WAV exceeded its declared duration for %s", self.player_id)
@@ -256,6 +267,19 @@ class WavRelay:
                             break
                     if not self.closed and not self.live:
                         missing = self.size - self.buffer.end
+                        if tail:
+                            self.logger.warning(
+                                "Frontier WAV discarded incomplete final PCM frame for %s: "
+                                "%d bytes (frame size %d)",
+                                self.player_id, len(tail), self.frame_bytes,
+                            )
+                        self.logger.debug(
+                            "Frontier WAV source EOF for %s: uri=%s source_bytes=%d "
+                            "complete_pcm_bytes=%d declared_pcm_bytes=%d missing_bytes=%d "
+                            "tail_bytes=%d failed=%s",
+                            self.player_id, self.path, source_bytes, self.buffer.end - 44,
+                            self.size - 44, missing, len(tail), self.failed,
+                        )
                         # MA duration is metadata, not necessarily an exact sample count.
                         # Only compensate sub-second rounding at a natural EOF. A
                         # substantial shortfall is an error, not minutes of silence.
@@ -267,7 +291,7 @@ class WavRelay:
                                 await self._wait_for_room()
                                 if self.closed:
                                     break
-                                n = min(missing, CHUNK)
+                                n = min(missing, CHUNK // self.frame_bytes * self.frame_bytes)
                                 await self._append(bytes(n))
                                 missing -= n
                         elif missing > 0:
@@ -277,7 +301,12 @@ class WavRelay:
             raise
         except (ClientError, TimeoutError, ValueError, OSError) as exc:
             self.failed = True
-            self.logger.warning("Frontier WAV source failed for %s: %s", self.player_id, type(exc).__name__)
+            self.logger.warning(
+                "Frontier WAV source failed for %s: %s: %s (uri=%s source_bytes=%d "
+                "buffered_pcm_bytes=%d declared_pcm_bytes=%d)",
+                self.player_id, type(exc).__name__, exc, self.path, source_bytes,
+                self.buffer.end - 44, self.size - 44,
+            )
         finally:
             async with self.changed:
                 self.done = True
@@ -379,6 +408,13 @@ class WavRelay:
                 request.transport.close()
             raise
         finally:
+            if not self.live:
+                self.logger.debug(
+                    "Frontier WAV GET finished for %s: uri=%s offset=%d end=%d "
+                    "delivered=%d complete=%s source_done=%s closed=%s failed=%s",
+                    self.player_id, self.path, pos, end, pos - start,
+                    pos > end, self.done, self.closed, self.failed,
+                )
             if self.reader is current:
                 self.reader = None
                 if not self.closed and not self.done:

@@ -9,7 +9,7 @@ from types import SimpleNamespace
 import wave
 import io
 
-from aiohttp import ClientSession, web
+from aiohttp import ClientPayloadError, ClientSession, web
 
 try:
     from music_assistant.providers.frontier_silicon.wav_relay import (
@@ -115,6 +115,9 @@ class HttpTests(unittest.IsolatedAsyncioTestCase):
         bits = int(request.query.get("bits", "24"))
         frame_bytes = 2 * (bits // 8)
         payload = self.data[:len(self.data) // frame_bytes * frame_bytes]
+        truncate = int(request.query.get("truncate", "0"))
+        if truncate:
+            payload = payload[:-truncate]
         response = web.StreamResponse(headers={"Content-Type": f"audio/pcm;rate=44100;bitrate={bits};channels=2"})
         await response.prepare(request)
         try:
@@ -200,6 +203,54 @@ class HttpTests(unittest.IsolatedAsyncioTestCase):
             self.assertFalse(relay.failed)
             self.assertEqual(relay.byte_rate, rate * 4)
             self.manager.discard(relay.url)
+
+    async def test_finite_partial_final_frame(self):
+        # The source sends an odd Byte count, reproducing the .17 ValueError.
+        # Only the incomplete frame may be replaced by the existing EOF padding.
+        for bits in (16, 24):
+            for missing in (1, 3, 48001):
+                with self.subTest(bits=bits, missing=missing):
+                    frame_bytes = 2 * (bits // 8)
+                    payload = self.data[:len(self.data) // frame_bytes * frame_bytes]
+                    relay = self.manager.create(
+                        "radio", "127.0.0.1",
+                        self.base + f"/single/a.pcm?bits={bits}&truncate={missing}",
+                        48000, len(payload) / (48000 * frame_bytes), bits,
+                    )
+                    cutoff = (len(payload) - missing) // frame_bytes * frame_bytes
+                    with self.assertLogs("test", level="WARNING") as logs:
+                        async with self.client.get(relay.url) as r:
+                            result = await asyncio.wait_for(r.read(), 10)
+                        await asyncio.wait_for(relay.producer, 10)
+                    self.assertTrue(any("incomplete final PCM frame" in line for line in logs.output))
+                    self.assertEqual(result, wave_header(48000, relay.size, bits)
+                                     + payload[:cutoff] + bytes(len(payload) - cutoff))
+                    self.assertFalse(relay.failed)
+                    self.assertEqual(relay.high_water, relay.size)
+                    self.manager.discard(relay.url)
+
+    async def test_finite_large_shortfall_is_not_padded(self):
+        bits = 16
+        frame_bytes = 4
+        payload = self.data[:len(self.data) // frame_bytes * frame_bytes]
+        missing = 498089  # reproduced from the I Amnesia -> Pictures user log
+        relay = self.manager.create(
+            "radio", "127.0.0.1",
+            self.base + f"/single/a.pcm?bits={bits}&truncate={missing}",
+            48000, len(payload) / (48000 * frame_bytes), bits,
+        )
+        cutoff = (len(payload) - missing) // frame_bytes * frame_bytes
+        with self.assertLogs("test", level="WARNING") as logs:
+            async with self.client.get(relay.url) as r:
+                with self.assertRaises(ClientPayloadError):
+                    await asyncio.wait_for(r.read(), 10)
+            await asyncio.wait_for(relay.producer, 10)
+        self.assertTrue(relay.failed)
+        self.assertEqual(relay.buffer.end, cutoff + 44)
+        self.assertEqual(relay.high_water, cutoff + 44)
+        self.assertTrue(any("source ended" in line and "bytes early" in line
+                            for line in logs.output))
+        self.manager.discard(relay.url)
 
     async def test_byte_backpressure_no_two_second_ceiling(self):
         relay = self.new()
