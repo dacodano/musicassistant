@@ -15,6 +15,7 @@ from music_assistant.models.player_provider import PlayerProvider
 
 from .fsapi import FSAPI, FSError, endpoint_host, private_ip
 from .groups import CLIENT, SERVER, GroupState, change_members
+from .group_power import GroupPowerControls
 from .player import FrontierPlayer
 from .wav_relay import WavRelayManager
 
@@ -43,12 +44,17 @@ class FrontierProvider(PlayerProvider):
         self.discovery_lock = asyncio.Lock()
         self.group_lock = asyncio.Lock()
         self.wav_relays = WavRelayManager(self.mass.streams, self.mass.http_session, self.logger)
+        self.group_power_controls = GroupPowerControls(self)
         self.manual_hosts = []
         for host in str(self.config.get_value("hosts", "") or "").split(","):
             if host.strip():
                 self.manual_hosts.append(private_ip(host.strip()))
 
+    async def loaded_in_mass(self):
+        self.group_power_controls.start()
+
     async def unload(self, is_removed=False):
+        await self.group_power_controls.close()
         await self.wav_relays.close()
         await super().unload(is_removed)
 

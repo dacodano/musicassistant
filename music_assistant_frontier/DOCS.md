@@ -1,6 +1,6 @@
 # Native Frontier – separate test app
 
-**Version:** 2.10.16.16. **App:** Music Assistant Frontier (slug
+**Version:** 2.10.16.17. **App:** Music Assistant Frontier (slug
 `music_assistant_covela_frontier`). The earlier stable app is not upgraded.
 Both server instances use the same host ports; stop all other Music Assistant
 server apps before starting this one. Do not copy or restore the older app's
@@ -101,3 +101,28 @@ A verified paused standalone native Spotify source can join a native group witho
 ## Spotify Connect handoff (.16)
 
 No new settings. Only the Stable .6 active-buffering, activation state query and deferred-start guard are restored, with handoff debug logging. Queue contents, native groups and receiver metadata remain unchanged.
+
+## Optional physical power for native saved sync groups (.17)
+
+For a saved static MA sync group with only Frontier devices, open that
+group's player settings, then **Wiedergabegeräte-Steuerung →
+Ein-/Ausschaltsteuerung**, and choose **Frontier: <group name> – Ein/Aus**.
+Choose the control with the same group name, not a different group's control.
+No settings are changed automatically. Mixed-provider and dynamic groups do
+not receive controls. After a discovery/configuration change the control can
+take a few seconds to appear.
+
+The button switches the configured physical members, using their existing
+FSAPI power commands. It does not force a native group to form when switching
+on or start playback of individual radios. MA continues to manage grouping
+on playback as before. Standby and MA's normal response to external power
+changes may end an active playback session; this is not a new group algorithm.
+When a member is off or unavailable, the group's displayed power is off;
+status may take the next physical poll plus up to five seconds to settle.
+If a group's power is already shown as off, MA can skip another off command
+(as it does with other player controls). To switch off a remaining individual
+radio in this mixed state use its own power button. Set the power control to
+**Keine** or your previous setting to disable the feature. Test only one
+group first with quiet volume: on, off, one device switched off independently,
+then play individually and through the saved group. No settings are required
+on devices themselves.

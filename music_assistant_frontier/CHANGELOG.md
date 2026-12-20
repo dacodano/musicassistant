@@ -1,3 +1,19 @@
+# 2.10.16.17 – Optional physical power for saved Frontier groups
+
+- Provider-only MA PlayerControl registration for saved static sync groups
+  whose members are all physical players from this Frontier provider.
+- Select the matching `Frontier: <group name> – Ein/Aus` once under the
+  group's normal power control setting. No automatic configuration change.
+- All members use their existing native FSAPI power command. The displayed
+  group power is true only when every member is reachable and reported on.
+  A partial failure is reported, not optimistically treated as successful.
+- No forced grouping on power-on; standard MA session lifecycle on actual
+  power changes remains in effect. The saved group is not removed.
+- No changes to MA Core, sync group code, audio formats, relay, Spotify or
+  metadata. Dynamic and mixed-provider groups are deliberately excluded.
+- To disable, choose None (or restore the previous power control). Physical
+  hardware acceptance, including source switching, remains to be tested.
+
 # 2.10.16.16 – Restore Stable .6 Spotify Connect handoff
 
 - Restore only the Spotify Connect handoff changes from Stable .6
