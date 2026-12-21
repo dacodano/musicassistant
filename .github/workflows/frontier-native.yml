@@ -11,15 +11,20 @@ on:
 
 permissions:
   contents: read
-  packages: write
 
 concurrency:
-  group: covela-frontier-native
+  group: dacodano-frontier-native
   cancel-in-progress: false
 
 jobs:
   publish:
+    if: github.repository == 'dacodano/musicassistant' && github.ref == 'refs/heads/covela-frontier-native-2.10.16.7'
+    permissions:
+      contents: read
+      packages: write
     runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.image.outputs.tag }}
     steps:
       - uses: actions/checkout@v4
       - uses: docker/setup-qemu-action@v3
@@ -35,10 +40,12 @@ jobs:
         run: |
           set -euo pipefail
           VERSION="$(cat music_assistant_frontier/release-version)"
-          [[ "$VERSION" == "2.10.16.19" ]]
-          grep -q '^slug: music_assistant_covela_frontier$' music_assistant_frontier/config.yaml
-          grep -q '^version: "2.10.16.19"$' music_assistant_frontier/config.yaml
-          IMAGE="ghcr.io/covela-saticon/music-assistant-covela-meta-test:$VERSION"
+          [[ "$VERSION" =~ ^2\.10\.16\.[0-9]+$ ]]
+          grep -Fxq 'slug: music_assistant_covela_frontier' music_assistant_frontier/config.yaml
+          grep -Fxq "version: \"$VERSION\"" music_assistant_frontier/config.yaml
+          grep -Fxq 'image: ghcr.io/dacodano/music-assistant-frontier' music_assistant_frontier/config.yaml
+          grep -Fxq "ARG COVELA_VERSION=$VERSION" music_assistant_frontier/Dockerfile
+          IMAGE="ghcr.io/dacodano/music-assistant-frontier:$VERSION"
           if docker buildx imagetools inspect "$IMAGE" >/dev/null 2>&1; then
             echo "Version already exists; refusing to overwrite an image"
             exit 1
@@ -53,10 +60,23 @@ jobs:
           provenance: false
           tags: ${{ steps.image.outputs.tag }}
           build-args: COVELA_VERSION=${{ steps.image.outputs.version }}
-      - name: Verify published image without registry credentials
+      - name: Verify published image
         shell: bash
+        env:
+          IMAGE: ${{ steps.image.outputs.tag }}
+        run: |
+          set -euo pipefail
+          docker buildx imagetools inspect "$IMAGE"
+  verify_public:
+    needs: publish
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check anonymous availability and both supported architectures
+        shell: bash
+        env:
+          IMAGE: ${{ needs.publish.outputs.tag }}
         run: |
           set -euo pipefail
           export DOCKER_CONFIG="$(mktemp -d)"
           printf '{}\n' > "$DOCKER_CONFIG/config.json"
-          docker manifest inspect "${{ steps.image.outputs.tag }}"
+          docker manifest inspect "$IMAGE" | python3 -c 'import json,sys; p={(x["platform"].get("os"),x["platform"].get("architecture")) for x in json.load(sys.stdin)["manifests"]}; assert {("linux","amd64"),("linux","arm64")} <= p, p; print("Public image verified:",p)'

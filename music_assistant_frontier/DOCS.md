@@ -1,10 +1,19 @@
 # Native Frontier – separate test app
 
-**Version:** 2.10.16.19. **App:** Music Assistant Frontier (slug
+**Version:** 2.10.16.20. **App:** Music Assistant Frontier (slug
 `music_assistant_covela_frontier`). The earlier stable app is not upgraded.
 Both server instances use the same host ports; stop all other Music Assistant
 server apps before starting this one. Do not copy or restore the older app's
 database over this fresh app just to enable the new player provider.
+
+## Migration from covela-saticon
+
+The new repository is `https://github.com/dacodano/musicassistant` and the
+container image is `ghcr.io/dacodano/music-assistant-frontier`. This is a new
+Home Assistant app repository identity, not an in-place update from the
+old repository. Keep the existing app and its data; make a backup before
+migration. Stop the old app before starting the new one because they use
+the same ports. Do not remove the old app until the new instance is tested.
 
 ## Setup
 

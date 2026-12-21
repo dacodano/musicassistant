@@ -4,7 +4,7 @@
   "name": "Frontier Silicon (Native)",
   "description": "Native Frontier/UNDOK control and hardware multiroom with Music Assistant playback.",
   "stage": "experimental",
-  "codeowners": ["@covela-saticon"],
+  "codeowners": ["@dacodano"],
   "requirements": ["async-upnp-client==0.48.0"],
   "upnp_discovery": [
     "urn:schemas-frontier-silicon-com:fs_reference:fsapi:1",

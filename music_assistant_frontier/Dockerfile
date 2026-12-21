@@ -1,10 +1,10 @@
 FROM ghcr.io/music-assistant/server:2.10.16@sha256:438e425a7490754c6319e7fbacbbd409680922e22a10a991c6b4425101f9c3f6
 
-ARG COVELA_VERSION=2.10.16.19
+ARG COVELA_VERSION=2.10.16.20
 LABEL io.hass.version="${COVELA_VERSION}" \
       io.hass.name="Music Assistant Frontier" \
       io.hass.description="Native Frontier Silicon multiroom" \
-      org.opencontainers.image.source="https://github.com/covela-saticon/musicassistant" \
+      org.opencontainers.image.source="https://github.com/dacodano/musicassistant" \
       io.covela.base.revision="6a730449f3b740f506fd8577c326f92f4dddcf1c"
 
 COPY overlay/ /tmp/frontier-overlay/

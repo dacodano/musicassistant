@@ -1,3 +1,10 @@
+# 2.10.16.20 – Publishing account migration
+
+- Publish from `dacodano/musicassistant` to `ghcr.io/dacodano/music-assistant-frontier`.
+- Build the identical Music Assistant 2.10.16 base and the confirmed .19 playback implementation for amd64 and arm64.
+- No changes to playback, native grouping, audio formats, buffering, metadata, or Spotify handoff.
+- The new Home Assistant repository identity requires a separate app installation; retain the old app and data until migration is verified.
+
 # 2.10.16.19 – Source-depth standalone FLAC
 
 - Standalone Frontier FLAC uses known 16- or 24-bit source depth at the existing

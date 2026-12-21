@@ -1,8 +1,8 @@
 name: Music Assistant Frontier
-version: "2.10.16.19"
+version: "2.10.16.20"
 slug: music_assistant_covela_frontier
 description: Native Frontier Silicon / UNDOK Wiedergabegeräte und Multiroom
-url: https://github.com/covela-saticon/musicassistant/tree/covela-frontier-native-2.10.16.7
+url: https://github.com/dacodano/musicassistant
 arch:
   - amd64
   - aarch64
@@ -32,7 +32,7 @@ backup_exclude:
   - .cache/*
   - library.db.backup
 stage: experimental
-image: ghcr.io/covela-saticon/music-assistant-covela-meta-test
+image: ghcr.io/dacodano/music-assistant-frontier
 tmpfs: true
 options:
   log_level: info
