@@ -17,11 +17,20 @@ shutil.copytree(source, dest)
 for path in dest.rglob("*.py"):
     py_compile.compile(str(path), doraise=True)
 
-# MA's standard encoder caps bit depth at the input bit depth, even when a
-# Frontier player only supports 24-bit FLAC. Narrow exception for this native
-# provider only. This is format conversion, not gain/DSP or fake hi-res audio.
+# Preserve the source depth for standalone Frontier FLAC even when MA's
+# internal DSP/normalization uses 32-bit PCM. The exact upstream PCM markers
+# still override rate and depth for WAV. Other providers keep upstream behavior.
 audio = root / "controllers/streams/audio.py"
 original = audio.read_text()
+depth_anchor = '        media_type: MediaType = MediaType.UNKNOWN,\n    ) -> AudioFormat:\n'
+if original.count(depth_anchor) != 1:
+    raise RuntimeError("Unexpected upstream format signature; stop build")
+original = original.replace(
+    depth_anchor,
+    '        media_type: MediaType = MediaType.UNKNOWN,\n'
+    '        *,\n        frontier_source_bit_depth: int | None = None,\n    ) -> AudioFormat:\n',
+    1,
+)
 fmt_anchor = '        content_type: ContentType = ContentType.try_parse(output_format_str)\n'
 fmt_prefix = """        frontier_pcm_rate = None
         frontier_pcm_bits = 24
@@ -44,7 +53,12 @@ addition = """        if (
             and content_type == ContentType.FLAC
             and 24 in bit_depths_for_rate
         ):
-            output_bit_depth = 24
+            # Known 16/24-bit source: keep its depth instead of the DSP depth.
+            # Unknown or higher source depth retains the former FLAC24 fallback.
+            output_bit_depth = (
+                frontier_source_bit_depth if frontier_source_bit_depth in (16, 24)
+                else 24
+            )
         if frontier_pcm_rate is not None:
             output_sample_rate = frontier_pcm_rate
             output_bit_depth = frontier_pcm_bits
@@ -68,6 +82,24 @@ py_compile.compile(str(audio), doraise=True)
 # particular, live, radio, Flow Mode and non-Frontier codecs are unchanged.
 controller = root / "controllers/streams/controller.py"
 original = controller.read_text()
+# Supply source metadata independently of the internal PCM precision. FLAC is
+# selected only for standalone Frontier playback; group WAV, MP3 and all
+# non-Frontier formats ignore this extra argument. Flow uses the initial track,
+# because a single FLAC stream cannot change bit depth in place.
+for media_type_anchor, streamdetails in (
+    ("                media_type=queue_item.media_type,\n", "queue_item.streamdetails"),
+    ("            media_type=start_queue_item.media_type,\n", "start_queue_item.streamdetails"),
+    ("            media_type=MediaType.AUDIO_SOURCE,\n", "streamdetails"),
+):
+    if original.count(media_type_anchor) != 1:
+        raise RuntimeError("Unexpected upstream stream output selection; stop build")
+    indentation = media_type_anchor[:len(media_type_anchor) - len(media_type_anchor.lstrip())]
+    original = original.replace(
+        media_type_anchor,
+        media_type_anchor + indentation
+        + f"frontier_source_bit_depth={streamdetails}.audio_format.bit_depth,\n",
+        1,
+    )
 pacing_anchor = "                elif not queue_item.streamdetails.is_realtime and player.needs_gapless_burst:\n"
 pacing_replacement = """                elif not queue_item.streamdetails.is_realtime and (
                     player.needs_gapless_burst

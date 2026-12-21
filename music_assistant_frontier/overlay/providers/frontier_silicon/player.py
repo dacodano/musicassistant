@@ -63,7 +63,7 @@ class FrontierPlayer(Player):
         self._attr_supported_features = set(BASE_FEATURES)
         if renderer_id:
             self._attr_supported_features.add(PlayerFeature.PLAY_MEDIA)
-        self._attr_supported_sample_rates = [(44100, 24), (48000, 24)]
+        self._attr_supported_sample_rates = [(44100, 16), (44100, 24), (48000, 16), (48000, 24)]
         self._attr_available = True
         self.logger.debug("Native Frontier device %s (%s)", name, version)
 
@@ -97,7 +97,7 @@ class FrontierPlayer(Player):
             CONF_ENTRY_FLOW_MODE, CONF_ENTRY_OUTPUT_CODEC_HIDDEN,
             ConfigEntry(key=CONF_FRONTIER_CODEC, type=ConfigEntryType.STRING,
                         default_value=self._legacy_codec(), label="Frontier: Ausgabeformat",
-                        description="Automatisch: MP3/AAC als MP3, verlustfrei einzeln FLAC 24 Bit, "
+                        description="Automatisch: MP3/AAC als MP3, verlustfrei einzeln FLAC 16/24 Bit nach Quelle, "
                                     "in nativen Gruppen WAV 16 Bit. Die Auswahl des Gruppenleiters gilt.",
                         options=[ConfigValueOption(value="auto", title="Automatisch (nach Quelle)"),
                                  *[ConfigValueOption(value=codec, title=("FLAC (Gruppe: WAV)" if codec == "flac" else codec.upper())) for codec in FIXED_CODECS]],

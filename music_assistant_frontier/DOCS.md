@@ -1,6 +1,6 @@
 # Native Frontier – separate test app
 
-**Version:** 2.10.16.18. **App:** Music Assistant Frontier (slug
+**Version:** 2.10.16.19. **App:** Music Assistant Frontier (slug
 `music_assistant_covela_frontier`). The earlier stable app is not upgraded.
 Both server instances use the same host ports; stop all other Music Assistant
 server apps before starting this one. Do not copy or restore the older app's
@@ -19,12 +19,19 @@ database over this fresh app just to enable the new player provider.
    remains the receiver's name; the native group name does not replace it.
 4. Confirm both standalone players can switch on/off, play a MA track, stop
    and select native sources. Use **Frontier: Ausgabeformat → Automatisch
-   (nach Quelle)** on both players. Lossless music uses FLAC24 when alone
+   (nach Quelle)** on both players. Lossless music uses FLAC16/24 according to source depth when alone
    and WAV16 when acting as a hardware group leader (including 24-bit source material). MP3 remains MP3;
    AAC is converted to MP3. Recognized FLAC radio stays lossless; unknown
    radio formats default to MP3. Flow mode off by default, Pause-as-stop on.
    A fixed FLAC selection still uses WAV in a native group; fixed WAV also
    enables the WAV relay standalone. The old AAC option is mapped to MP3.
+   At 44.1/48 kHz, known 16- and 24-bit source depths select the corresponding
+   standalone FLAC output (including known FLAC radio). Unknown or other
+   depths retain the former 24-bit fallback. Higher source rates remain
+   limited to the supported 44.1/48 kHz rates by MA.
+   A continuous FLAC flow uses the starting track's depth and retains that
+   depth throughout the stream. Disable flow on a standalone player if
+   per-track bit depth is required; leave the group flow setting unchanged.
    Stop playback before changing the format.
 5. Under MA's built-in **Sync Group Player** create a saved group with just
    these Frontier players. Do not create a Universal Group. The native

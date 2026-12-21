@@ -211,7 +211,7 @@ class NativeTests(unittest.IsolatedAsyncioTestCase):
         audio = object.__new__(StreamsAudio)
         audio._get_output_channels = lambda *a: "stereo"
         p = SimpleNamespace(provider=SimpleNamespace(domain="frontier_silicon"), player_id="radio",
-                            get_supported_sample_rates=lambda: [(44100, 24), (48000, 24)])
+                            get_supported_sample_rates=lambda: [(44100, 16), (44100, 24), (48000, 16), (48000, 24)])
         for rate in (44100, 48000):
             fmt = await audio.get_output_format(
                 f"pcm;frontier_rate={rate}", p, 44100, 16, MediaType.RADIO)
@@ -222,11 +222,62 @@ class NativeTests(unittest.IsolatedAsyncioTestCase):
                     f"pcm;frontier_rate={rate};frontier_bits=16", p, 48000, source_bits, MediaType.TRACK)
                 self.assertEqual(fmt.content_type, ContentType.from_bit_depth(16))
                 self.assertEqual((fmt.sample_rate, fmt.bit_depth, fmt.channels), (rate, 16, 2))
-        fmt = await audio.get_output_format("flac", p, 44100, 16, MediaType.RADIO)
-        self.assertEqual(fmt.bit_depth, 24)
+        # Test all four native rate/depth combinations, including 32-bit
+        # internal processing, and all source handlers that can emit FLAC.
+        for rate in (44100, 48000):
+            for source_bits in (16, 24):
+                for internal_bits in (source_bits, 32):
+                    for media_type in (MediaType.TRACK, MediaType.RADIO,
+                                       MediaType.AUDIO_SOURCE, MediaType.FLOW_STREAM):
+                        fmt = await audio.get_output_format(
+                            "flac", p, rate, internal_bits, media_type,
+                            frontier_source_bit_depth=source_bits)
+                        self.assertEqual(fmt.content_type, ContentType.FLAC)
+                        self.assertEqual((fmt.sample_rate, fmt.bit_depth, fmt.channels),
+                                         (rate, source_bits, 2))
+                # Source metadata must not change either WAV profile or MP3.
+                fmt = await audio.get_output_format(
+                    f"pcm;frontier_rate={rate}", p, rate, source_bits, MediaType.TRACK,
+                    frontier_source_bit_depth=source_bits)
+                self.assertEqual((fmt.sample_rate, fmt.bit_depth, fmt.channels), (rate, 24, 2))
+                fmt = await audio.get_output_format(
+                    f"pcm;frontier_rate={rate};frontier_bits=16", p, rate, source_bits,
+                    MediaType.TRACK, frontier_source_bit_depth=source_bits)
+                self.assertEqual((fmt.sample_rate, fmt.bit_depth, fmt.channels), (rate, 16, 2))
+                fmt = await audio.get_output_format(
+                    "mp3", p, rate, 32, MediaType.TRACK, frontier_source_bit_depth=source_bits)
+                self.assertEqual((fmt.content_type, fmt.bit_depth), (ContentType.MP3, 16))
+        for unknown in (None, 0, 32):
+            fmt = await audio.get_output_format("flac", p, 44100, 32, MediaType.TRACK,
+                                                frontier_source_bit_depth=unknown)
+            self.assertEqual(fmt.bit_depth, 24)
         p.provider.domain = "dlna"
-        fmt = await audio.get_output_format("flac", p, 44100, 16, MediaType.TRACK)
+        fmt = await audio.get_output_format("flac", p, 44100, 16, MediaType.TRACK,
+                                            frontier_source_bit_depth=24)
         self.assertEqual(fmt.bit_depth, 16)
+        fmt = await audio.get_output_format("flac", p, 48000, 32, MediaType.TRACK,
+                                            frontier_source_bit_depth=16)
+        self.assertEqual(fmt.bit_depth, 24)
+
+    def test_frontier_source_depth_forwarded(self):
+        # Check the patched upstream controller forwards source metadata,
+        # not its selected internal PCM precision, on all three endpoints.
+        import ast
+        import inspect
+        import textwrap
+        from music_assistant.controllers.streams.controller import StreamsController
+        tree = ast.parse(textwrap.dedent(inspect.getsource(StreamsController)))
+        source_depths = []
+        for node in ast.walk(tree):
+            if (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+                    and node.func.attr == "get_output_format"):
+                args = {kw.arg: ast.unparse(kw.value) for kw in node.keywords}
+                source_depths.append(args["frontier_source_bit_depth"])
+        self.assertCountEqual(source_depths, [
+            "queue_item.streamdetails.audio_format.bit_depth",
+            "start_queue_item.streamdetails.audio_format.bit_depth",
+            "streamdetails.audio_format.bit_depth",
+        ])
 
     def test_frontier_burst_scope(self):
         # Exercise the actual patched condition from the pinned MA controller,

@@ -1,3 +1,15 @@
+# 2.10.16.19 – Source-depth standalone FLAC
+
+- Standalone Frontier FLAC uses known 16- or 24-bit source depth at the existing
+  44.1/48 kHz rates, independently of internal DSP precision. Unknown or other
+  bit depths keep the previous 24-bit fallback. Applies to single tracks, live
+  sources and the starting track of continuous FLAC flow; the stream format
+  stays fixed until a new stream is opened.
+- Advertise both 16- and 24-bit capabilities at both supported rates.
+  Native group WAV16, explicit standalone WAV24, MP3/AAC routing, flow settings,
+  relay, metadata, group power and Spotify handoff are unchanged.
+- Hardware acceptance of standalone FLAC16 remains to be tested.
+
 # 2.10.16.18 – Finite WAV end-of-stream sample alignment
 
 - Retain incomplete PCM frames across arbitrary upstream HTTP reads and discard
