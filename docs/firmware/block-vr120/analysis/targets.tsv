@@ -1,0 +1,17 @@
+core_offset	mapped_address	string
+0x28446c	0xb070f79c	netremote.play.info.name
+0x284488	0xb070f7b8	netremote.play.info.text
+0x2844c4	0xb070f7f4	netremote.play.info.artist
+0x2844e0	0xb070f810	netremote.play.info.album
+0x2844fc	0xb070f82c	netremote.play.info.graphicuri
+0x449dc4	0xb015f330	flacErrorCallback
+0x28b8a4	0xb0ada73c	FSDEBUG_COMP_FLACREF
+0x28b920	0xb0ada7b8	FSDEBUG_COMP_FLAC
+0x29d4e8	0xb0b3055c	SetAVTransportUri
+0x29d4d0	0xb0b30544	SetNextAVTransportUri
+0x29cde8	0xb0b27cbc	CDS_DeserializeDidlToObjectEx
+0x2612f8	0xb06dbcec	Wiedergabe-Puffer
+0x294568	0xb0b11f9c	PMS_EVT_TRACK_UNDERFLOWED
+0x2947dc	0xb0b12200	PMS_EVT_METADATA_UPDATED
+0x2bcd2c	0xb0e6ffe8	SpGetMetadata
+0x2bd5e4	0xb0e70890	Notifying kSpPlaybackNotifyMetadataChanged

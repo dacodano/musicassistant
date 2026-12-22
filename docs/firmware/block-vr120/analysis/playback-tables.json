@@ -1,0 +1,773 @@
+{
+  "schema": [
+    {
+      "address": "0xb071197c",
+      "name": "netremote.play.status",
+      "id": "0x10301000",
+      "raw": [
+        "0x0",
+        "0xb070f758",
+        "0x10301000",
+        "0x1",
+        "0x0",
+        "0x0",
+        "0x0"
+      ]
+    },
+    {
+      "address": "0xb0711998",
+      "name": "netremote.play.caps",
+      "id": "0x10302000",
+      "raw": [
+        "0x0",
+        "0xb070f770",
+        "0x10302000",
+        "0x4",
+        "0x0",
+        "0x0",
+        "0x0"
+      ]
+    },
+    {
+      "address": "0xb07119b4",
+      "name": "netremote.play.errorstr",
+      "id": "0x10303000",
+      "raw": [
+        "0x0",
+        "0xb070f784",
+        "0x10303000",
+        "0x0",
+        "0x2",
+        "0x0",
+        "0x0"
+      ]
+    },
+    {
+      "address": "0xb07119d0",
+      "name": "netremote.play.info.name",
+      "id": "0x10304010",
+      "raw": [
+        "0x0",
+        "0xb070f79c",
+        "0x10304010",
+        "0x0",
+        "0x2",
+        "0x0",
+        "0x0"
+      ]
+    },
+    {
+      "address": "0xb07119ec",
+      "name": "netremote.play.info.text",
+      "id": "0x10304020",
+      "raw": [
+        "0x0",
+        "0xb070f7b8",
+        "0x10304020",
+        "0x0",
+        "0x2",
+        "0x0",
+        "0x0"
+      ]
+    },
+    {
+      "address": "0xb0711a08",
+      "name": "netremote.play.info.duration",
+      "id": "0x10304030",
+      "raw": [
+        "0x0",
+        "0xb070f7d4",
+        "0x10304030",
+        "0x4",
+        "0x0",
+        "0x0",
+        "0x0"
+      ]
+    },
+    {
+      "address": "0xb0711a24",
+      "name": "netremote.play.info.artist",
+      "id": "0x10304040",
+      "raw": [
+        "0x0",
+        "0xb070f7f4",
+        "0x10304040",
+        "0x0",
+        "0x2",
+        "0x0",
+        "0x0"
+      ]
+    },
+    {
+      "address": "0xb0711a40",
+      "name": "netremote.play.info.album",
+      "id": "0x10304050",
+      "raw": [
+        "0x0",
+        "0xb070f810",
+        "0x10304050",
+        "0x0",
+        "0x2",
+        "0x0",
+        "0x0"
+      ]
+    },
+    {
+      "address": "0xb0711a5c",
+      "name": "netremote.play.info.graphicuri",
+      "id": "0x10304060",
+      "raw": [
+        "0x0",
+        "0xb070f82c",
+        "0x10304060",
+        "0x0",
+        "0x2",
+        "0x0",
+        "0x0"
+      ]
+    },
+    {
+      "address": "0xb0711a78",
+      "name": "netremote.play.info.description",
+      "id": "0x10304070",
+      "raw": [
+        "0x0",
+        "0xb070f84c",
+        "0x10304070",
+        "0x0",
+        "0x2",
+        "0x0",
+        "0x0"
+      ]
+    },
+    {
+      "address": "0xb0711a94",
+      "name": "netremote.play.info.albumdescription",
+      "id": "0x10304080",
+      "raw": [
+        "0x0",
+        "0xb070f86c",
+        "0x10304080",
+        "0x0",
+        "0x2",
+        "0x0",
+        "0x0"
+      ]
+    },
+    {
+      "address": "0xb0711ab0",
+      "name": "netremote.play.info.artistdescription",
+      "id": "0x10304090",
+      "raw": [
+        "0x0",
+        "0xb070f894",
+        "0x10304090",
+        "0x0",
+        "0x2",
+        "0x0",
+        "0x0"
+      ]
+    },
+    {
+      "address": "0xb0711acc",
+      "name": "netremote.play.info.providername",
+      "id": "0x103040a0",
+      "raw": [
+        "0x0",
+        "0xb070f8bc",
+        "0x103040a0",
+        "0x0",
+        "0x2",
+        "0x0",
+        "0x0"
+      ]
+    },
+    {
+      "address": "0xb0711ae8",
+      "name": "netremote.play.info.providerlogouri",
+      "id": "0x103040b0",
+      "raw": [
+        "0x0",
+        "0xb070f8e0",
+        "0x103040b0",
+        "0x0",
+        "0x2",
+        "0x0",
+        "0x0"
+      ]
+    },
+    {
+      "address": "0xb0711b04",
+      "name": "netremote.play.control",
+      "id": "0x10305000",
+      "raw": [
+        "0x0",
+        "0xb070f904",
+        "0x10305000",
+        "0x1",
+        "0x0",
+        "0x0",
+        "0x0"
+      ]
+    },
+    {
+      "address": "0xb0711b20",
+      "name": "netremote.play.rate",
+      "id": "0x10306000",
+      "raw": [
+        "0x0",
+        "0xb070f91c",
+        "0x10306000",
+        "0x1",
+        "0x1",
+        "0x0",
+        "0x0"
+      ]
+    },
+    {
+      "address": "0xb0711b3c",
+      "name": "netremote.play.position",
+      "id": "0x10307000",
+      "raw": [
+        "0x0",
+        "0xb070f930",
+        "0x10307000",
+        "0x4",
+        "0x0",
+        "0x0",
+        "0x0"
+      ]
+    },
+    {
+      "address": "0xb0711b58",
+      "name": "netremote.play.feedback",
+      "id": "0x10308000",
+      "raw": [
+        "0x0",
+        "0xb070f948",
+        "0x10308000",
+        "0x1",
+        "0x0",
+        "0x0",
+        "0x0"
+      ]
+    },
+    {
+      "address": "0xb0711b74",
+      "name": "netremote.play.shuffle",
+      "id": "0x10309000",
+      "raw": [
+        "0x0",
+        "0xb070f960",
+        "0x10309000",
+        "0x1",
+        "0x0",
+        "0x0",
+        "0x0"
+      ]
+    }
+  ],
+  "handlers": [
+    {
+      "address": "0xb0ad9244",
+      "id": "0x10301000",
+      "name": "netremote.play.status",
+      "setter_candidate": "0x0",
+      "getter": "0xb0468ed0",
+      "raw": [
+        "0x0",
+        "0x10301000",
+        "0x10301000",
+        "0x0",
+        "0xb0468ed0",
+        "0x0",
+        "0x10002"
+      ]
+    },
+    {
+      "address": "0xb0ad9260",
+      "id": "0x10302000",
+      "name": "netremote.play.caps",
+      "setter_candidate": "0x0",
+      "getter": "0xb046a3a4",
+      "raw": [
+        "0x0",
+        "0x10302000",
+        "0x10302000",
+        "0x0",
+        "0xb046a3a4",
+        "0x0",
+        "0x5"
+      ]
+    },
+    {
+      "address": "0xb0ad927c",
+      "id": "0x10304010",
+      "name": "netremote.play.info.name",
+      "setter_candidate": "0x0",
+      "getter": "0xb0469c24",
+      "raw": [
+        "0x0",
+        "0x10304010",
+        "0x10304010",
+        "0x0",
+        "0xb0469c24",
+        "0x0",
+        "0x10001"
+      ]
+    },
+    {
+      "address": "0xb0ad9298",
+      "id": "0x10304020",
+      "name": "netremote.play.info.text",
+      "setter_candidate": "0x0",
+      "getter": "0xb046982c",
+      "raw": [
+        "0x0",
+        "0x10304020",
+        "0x10304020",
+        "0x0",
+        "0xb046982c",
+        "0x0",
+        "0x10001"
+      ]
+    },
+    {
+      "address": "0xb0ad92b4",
+      "id": "0x10304040",
+      "name": "netremote.play.info.artist",
+      "setter_candidate": "0x0",
+      "getter": "0xb04697dc",
+      "raw": [
+        "0x0",
+        "0x10304040",
+        "0x10304040",
+        "0x0",
+        "0xb04697dc",
+        "0x0",
+        "0x1"
+      ]
+    },
+    {
+      "address": "0xb0ad92d0",
+      "id": "0x10304050",
+      "name": "netremote.play.info.album",
+      "setter_candidate": "0x0",
+      "getter": "0xb046978c",
+      "raw": [
+        "0x0",
+        "0x10304050",
+        "0x10304050",
+        "0x0",
+        "0xb046978c",
+        "0x0",
+        "0x1"
+      ]
+    },
+    {
+      "address": "0xb0ad92ec",
+      "id": "0x10304060",
+      "name": "netremote.play.info.graphicuri",
+      "setter_candidate": "0x0",
+      "getter": "0xb04699fc",
+      "raw": [
+        "0x0",
+        "0x10304060",
+        "0x10304060",
+        "0x0",
+        "0xb04699fc",
+        "0x0",
+        "0x1"
+      ]
+    },
+    {
+      "address": "0xb0ad9308",
+      "id": "0x10315000",
+      "name": null,
+      "setter_candidate": "0x0",
+      "getter": "0xb0469934",
+      "raw": [
+        "0x0",
+        "0x10315000",
+        "0x10315000",
+        "0x0",
+        "0xb0469934",
+        "0x0",
+        "0x10001"
+      ]
+    },
+    {
+      "address": "0xb0ad9324",
+      "id": "0x10304030",
+      "name": "netremote.play.info.duration",
+      "setter_candidate": "0x0",
+      "getter": "0xb046987c",
+      "raw": [
+        "0x0",
+        "0x10304030",
+        "0x10304030",
+        "0x0",
+        "0xb046987c",
+        "0x0",
+        "0x5"
+      ]
+    },
+    {
+      "address": "0xb0ad9340",
+      "id": "0x10303000",
+      "name": "netremote.play.errorstr",
+      "setter_candidate": "0x0",
+      "getter": "0xb04696f4",
+      "raw": [
+        "0x0",
+        "0x10303000",
+        "0x10303000",
+        "0x0",
+        "0xb04696f4",
+        "0x0",
+        "0x1"
+      ]
+    },
+    {
+      "address": "0xb0ad935c",
+      "id": "0x10305000",
+      "name": "netremote.play.control",
+      "setter_candidate": "0xb0469e04",
+      "getter": "0xb0468ee4",
+      "raw": [
+        "0x0",
+        "0x10305000",
+        "0x10305000",
+        "0xb0469e04",
+        "0xb0468ee4",
+        "0x0",
+        "0x1"
+      ]
+    },
+    {
+      "address": "0xb0ad9378",
+      "id": "0x10306000",
+      "name": "netremote.play.rate",
+      "setter_candidate": "0xb046955c",
+      "getter": "0xb0468f58",
+      "raw": [
+        "0x0",
+        "0x10306000",
+        "0x10306000",
+        "0xb046955c",
+        "0xb0468f58",
+        "0x0",
+        "0x9"
+      ]
+    },
+    {
+      "address": "0xb0ad9394",
+      "id": "0x10307000",
+      "name": "netremote.play.position",
+      "setter_candidate": "0xb04694c4",
+      "getter": "0xb04693e4",
+      "raw": [
+        "0x0",
+        "0x10307000",
+        "0x10307000",
+        "0xb04694c4",
+        "0xb04693e4",
+        "0x0",
+        "0x5"
+      ]
+    }
+  ],
+  "pms_events": [
+    {
+      "id": 0,
+      "pointer": "0xb0b11e9c",
+      "name": "PMS_EVT_TRACK_STOPPED"
+    },
+    {
+      "id": 1,
+      "pointer": "0xb0b11eb4",
+      "name": "PMS_EVT_TRACK_STARTED"
+    },
+    {
+      "id": 2,
+      "pointer": "0xb0b11ecc",
+      "name": "PMS_EVT_TRACK_PAUSED"
+    },
+    {
+      "id": 3,
+      "pointer": "0xb0b11ee4",
+      "name": "PMS_EVT_TRACK_UNPAUSED"
+    },
+    {
+      "id": 4,
+      "pointer": "0xb0b11efc",
+      "name": "PMS_EVT_TRACK_DECODER_ERROR"
+    },
+    {
+      "id": 5,
+      "pointer": "0xb0b11f18",
+      "name": "PMS_EVT_TRACK_NO_AUDIO"
+    },
+    {
+      "id": 6,
+      "pointer": "0xb0b11f30",
+      "name": "PMS_EVT_TRACK_INVALID"
+    },
+    {
+      "id": 7,
+      "pointer": "0xb0b11f48",
+      "name": "PMS_EVT_TRACK_ACC_ALREADY_USED"
+    },
+    {
+      "id": 8,
+      "pointer": "0xb0b11f68",
+      "name": "PMS_EVT_TRACK_TIMEOUT"
+    },
+    {
+      "id": 9,
+      "pointer": "0xb0b11f80",
+      "name": "PMS_EVT_TRACK_RECONNECTING"
+    },
+    {
+      "id": 10,
+      "pointer": "0xb0b11f9c",
+      "name": "PMS_EVT_TRACK_UNDERFLOWED"
+    },
+    {
+      "id": 11,
+      "pointer": "0xb0b11fb8",
+      "name": "PMS_EVT_TRACK_RESUMED"
+    },
+    {
+      "id": 12,
+      "pointer": "0xb0b11fd0",
+      "name": "PMS_EVT_TRACK_TRICK_PLAY_COMPLETE"
+    },
+    {
+      "id": 13,
+      "pointer": "0xb0b11ff4",
+      "name": "PMS_EVT_TRACK_PAUSE_ERROR"
+    },
+    {
+      "id": 14,
+      "pointer": "0xb0b12010",
+      "name": "PMS_EVT_TRACK_TRICK_PLAY_ERROR"
+    },
+    {
+      "id": 15,
+      "pointer": "0xb0b12030",
+      "name": "PMS_EVT_TRACK_OUTPUTS_FORBIDDEN"
+    },
+    {
+      "id": 16,
+      "pointer": "0xb0b12050",
+      "name": "PMS_EVT_TRACK_LICENSE_INVALID"
+    },
+    {
+      "id": 17,
+      "pointer": "0xb0b12070",
+      "name": "PMS_EVT_PMS_STOPPED"
+    },
+    {
+      "id": 18,
+      "pointer": "0xb0b12084",
+      "name": "PMS_EVT_END_OVERSTEP"
+    },
+    {
+      "id": 19,
+      "pointer": "0xb0b1209c",
+      "name": "PMS_EVT_START_OVERSTEP"
+    },
+    {
+      "id": 20,
+      "pointer": "0xb0b120b4",
+      "name": "PMS_EVT_TOO_MANY_ITEMS_TO_SHUFFLE"
+    },
+    {
+      "id": 21,
+      "pointer": "0xb0b120d8",
+      "name": "PMS_EVT_LIST_ITEM_ADDED"
+    },
+    {
+      "id": 22,
+      "pointer": "0xb0b120f0",
+      "name": "PMS_EVT_LIST_ITEM_REMOVED"
+    },
+    {
+      "id": 23,
+      "pointer": "0xb0b1210c",
+      "name": "PMS_EVT_TRACK_INFO_UPDATED"
+    },
+    {
+      "id": 24,
+      "pointer": "0xb0b12128",
+      "name": "PMS_EVT_CONNECT_COMPLETE"
+    },
+    {
+      "id": 25,
+      "pointer": "0xb0b12144",
+      "name": "PMS_EVT_PLAY_COMPLETE"
+    },
+    {
+      "id": 26,
+      "pointer": "0xb0b1215c",
+      "name": "PMS_EVT_PLAY_FAILED"
+    },
+    {
+      "id": 27,
+      "pointer": "0xb0b12170",
+      "name": "PMS_EVT_STOP_COMPLETE"
+    },
+    {
+      "id": 28,
+      "pointer": "0xb0b12188",
+      "name": "PMS_EVT_STOP_FAILED"
+    },
+    {
+      "id": 29,
+      "pointer": "0xb0b1219c",
+      "name": "PMS_EVT_NEXT_COMPLETE"
+    },
+    {
+      "id": 30,
+      "pointer": "0xb0b121b4",
+      "name": "PMS_EVT_PREV_COMPLETE"
+    },
+    {
+      "id": 31,
+      "pointer": "0xb0b121cc",
+      "name": "PMS_EVT_SHUFFLE_COMPLETE"
+    },
+    {
+      "id": 32,
+      "pointer": "0xb0b121e8",
+      "name": "PMS_EVT_REPEAT_COMPLETE"
+    },
+    {
+      "id": 33,
+      "pointer": "0xb0b12200",
+      "name": "PMS_EVT_METADATA_UPDATED"
+    },
+    {
+      "id": 34,
+      "pointer": "0xb0b1221c",
+      "name": "PMS_CB_EVT_START"
+    },
+    {
+      "id": 35,
+      "pointer": "0xb0b12230",
+      "name": "PMS_CB_EVT_ITEMS_READY"
+    },
+    {
+      "id": 36,
+      "pointer": "0xb0b12248",
+      "name": "PMS_CB_EVT_NO_ITEMS"
+    },
+    {
+      "id": 37,
+      "pointer": "0xb0b1225c",
+      "name": "PMS_CB_EVT_LIST_LENGTH"
+    }
+  ],
+  "dmr_events": [
+    {
+      "id": 0,
+      "pointer": "0xb0b31d68",
+      "name": "DMR_EM_MODE_ENTERING"
+    },
+    {
+      "id": 1,
+      "pointer": "0xb0b31d80",
+      "name": "DMR_EM_MEDIA_TRANSITION"
+    },
+    {
+      "id": 2,
+      "pointer": "0xb0b31d98",
+      "name": "DMR_EM_MEDIA_STOPPED"
+    },
+    {
+      "id": 3,
+      "pointer": "0xb0b31db0",
+      "name": "DMR_EM_MEDIA_PLAYING"
+    },
+    {
+      "id": 4,
+      "pointer": "0xb0b31dc8",
+      "name": "DMR_EM_MEDIA_PAUSED"
+    },
+    {
+      "id": 5,
+      "pointer": "0xb0b31ddc",
+      "name": "DMR_EM_MEDIA_INFO"
+    },
+    {
+      "id": 6,
+      "pointer": "0xb0b31df0",
+      "name": "DMR_EM_MEDIA_NONE"
+    },
+    {
+      "id": 7,
+      "pointer": "0xb0b31e04",
+      "name": "DMR_EM_SET_VOLUME"
+    },
+    {
+      "id": 8,
+      "pointer": "0xb0b31e18",
+      "name": "DMR_EM_SET_MUTE"
+    },
+    {
+      "id": 9,
+      "pointer": "0xb0b31e28",
+      "name": "DMR_EM_SET_UNMUTE"
+    }
+  ],
+  "dmr_queue_dispatch": [
+    "0xb04e2930",
+    "0xb04e2670",
+    "0xb04e28d0",
+    "0xb04e2778",
+    "0xb04e272c",
+    "0xb04e26c4",
+    "0xb04e2118",
+    "0xb04e169c",
+    "0xb04e23b4",
+    "0xb04e16c0",
+    "0xb04e25d0",
+    "0xb04e16e4",
+    "0xb04e170c",
+    "0xb04e1728",
+    "0xb04e25ac",
+    "0xb04e1fa4",
+    "0xb04e23e8"
+  ],
+  "language_labels": {
+    "en": {
+      "table": "0xb06cca9c",
+      "labels": {
+        "0x81": "Available on network",
+        "0x1c0": "Album: ",
+        "0x1c1": "Artist: "
+      }
+    },
+    "de": {
+      "table": "0xb06dcc30",
+      "labels": {
+        "0x81": "Verfügbar im Netzwerk",
+        "0x1c0": "Album: ",
+        "0x1c1": "Interpret: "
+      }
+    }
+  },
+  "display_descriptor_anchors": {
+    "0xb06ba378": "0xb0430a5c",
+    "0xb06ba394": "0xb04304c8",
+    "0xb06ba3c8": "0xb04306a8",
+    "0xb06ba3f0": "0xb0430634",
+    "0xb06ba418": "0xb04305dc"
+  },
+  "dmr_literals": {
+    "0xb06b9f34": "%s\n%s",
+    "0xb06b9f3c": "[Unknown]",
+    "0xb06b9f48": "Loading"
+  }
+}

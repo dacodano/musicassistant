@@ -1,0 +1,40 @@
+{
+  "audio_gp": "0xb01302e8",
+  "crc_tables": [
+    {
+      "gp_offset": 204,
+      "address": "0xb0272460",
+      "crc_width": 8,
+      "polynomial": "0x7",
+      "entry_bytes": 1,
+      "length": 256,
+      "matches": true
+    },
+    {
+      "gp_offset": 200,
+      "address": "0xb0272560",
+      "crc_width": 16,
+      "polynomial": "0x8005",
+      "entry_bytes": 4,
+      "length": 1024,
+      "matches": true
+    }
+  ],
+  "metadata_header_bit_lengths": [
+    1,
+    7,
+    24
+  ],
+  "streaminfo_bit_lengths": [
+    16,
+    16,
+    24,
+    24,
+    20,
+    3,
+    5,
+    36,
+    32
+  ],
+  "all_tables_match": true
+}

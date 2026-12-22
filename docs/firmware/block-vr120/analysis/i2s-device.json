@@ -1,0 +1,12 @@
+{
+  "audio_gp": "0xb01302e8",
+  "device_table": "0xb012f594",
+  "device_id": "0x14",
+  "instance": 0,
+  "device_context": "0xb012e6bc",
+  "register_base": "0x2017000",
+  "control_register": "0x2017004",
+  "control_32k_flag_clear": "0x159",
+  "control_32k_flag_set": "0x179",
+  "caveat": "Static evaluation of mapped initial fields plus observed setup argument, not actual register readout; hardware bit meanings unknown."
+}

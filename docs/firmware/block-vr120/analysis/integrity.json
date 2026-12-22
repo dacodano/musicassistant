@@ -1,0 +1,14 @@
+{
+  "original_sha256": "d1b9a407fbc9aa063401d83caa934f1ad6ac866fe2fdc3dc1dc21e65870f523e",
+  "core_sha256": "d1caa7e4f2bd5f0913af5ca99c4f1bab5f0ab3f3b292671c46c20dd3c90c71ec",
+  "header_md5_offset": "0x6c",
+  "payload_start": 124,
+  "stored_payload_md5": "9a6909c9247a68042fd39328f1110f58",
+  "calculated_payload_md5": "9a6909c9247a68042fd39328f1110f58",
+  "md5_matches": true,
+  "descriptor_count": 3012,
+  "valid_descriptor_crc": 3012,
+  "valid_data_crc": 3012,
+  "crc_errors": [],
+  "all_checks_pass": true
+}

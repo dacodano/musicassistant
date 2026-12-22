@@ -1,0 +1,168 @@
+{
+  "core_sha256": "d1caa7e4f2bd5f0913af5ca99c4f1bab5f0ab3f3b292671c46c20dd3c90c71ec",
+  "verified_instruction_anchors": {
+    "0xb00f8590": "0xab0120f4",
+    "0xb00f85bc": "0xab0131f4",
+    "0xb00fa9b8": "0x3180034",
+    "0xb00fa9d8": "0x2180bbd",
+    "0xb00fa9dc": "0xab191b74",
+    "0xb012cd4c": "0xac1cb423",
+    "0xb0453c7c": "0x3180034",
+    "0xb0453c9c": "0x2180bbd",
+    "0xb0453ca0": "0xab3d51b4",
+    "0xb04ce6d8": "0xac1cb423",
+    "0x80039684": "0xb618c142",
+    "0x80010274": "0xa0f8ffe0",
+    "0x800395ac": "0x221801f8",
+    "0x800395b4": "0x22280ff8",
+    "0x800395b8": "0x60000a40",
+    "0x800394f8": "0x22100ff8",
+    "0xb00fad1c": "0x2227fe05",
+    "0xb00fad20": "0x32200009",
+    "0xb00fad30": "0x2227f002",
+    "0xb00fad34": "0x322000c8",
+    "0xb00fad44": "0x2225fffd",
+    "0xb00fad54": "0x2226fffd",
+    "0xb00fad64": "0x2223fffd",
+    "0xb00fad74": "0x3100024",
+    "0xb00fad78": "0x218000c",
+    "0xb00fad7c": "0xab18fcf4",
+    "0xb012cd1c": "0xac1cb5c3",
+    "0x800396e4": "0x27114fe2",
+    "0x800396fc": "0x32200400",
+    "0x8003973c": "0x52213800",
+    "0xb00fad84": "0x2181804",
+    "0xb012cd14": "0xac1ca963",
+    "0x80039540": "0x22103ff8",
+    "0x80039558": "0x32220001",
+    "0xb00fad98": "0x3100014",
+    "0xb012cd0c": "0xac1cdb03",
+    "0x80039bd4": "0x2227f802",
+    "0x80039bec": "0x22267ffd",
+    "0xb00fada4": "0x2180014",
+    "0xb012cd04": "0xac1cc603",
+    "0x800398d4": "0x22103ff8",
+    "0x800398d8": "0x2227c002",
+    "0xb00fadbc": "0x310001c",
+    "0xb012ccfc": "0xac1ccca3",
+    "0x80039a14": "0x2227fe02",
+    "0x80039a2c": "0x2227f7fd",
+    "0x80039a40": "0x22267ffd",
+    "0xb0100d60": "0x7223e800"
+  },
+  "supplemental_record_crc16_verified": true,
+  "system_context": "0xb012ed60",
+  "app_system_context": "0xb0688df0",
+  "reference_hz": 24576000,
+  "reference_write": "b00fa9d8/b0453c9c -> 80039684, context+4; not a measured oscillator",
+  "arithmetic_helper": "80010274 branches to missing ROM 80002270; integer division inferred from callers",
+  "pll": {
+    "register": "0x02047100",
+    "multiplier_bits": "8:0",
+    "divisor_bits": "21:16",
+    "startup_multiplier": 25,
+    "startup_divisor": 1,
+    "calculated_hz": 614400000,
+    "zero_return_flags": [
+      29,
+      30,
+      31
+    ],
+    "generic_synthesis": "800393b8..80039528; runtime use not established"
+  },
+  "startup": [
+    {
+      "address": "0x2047104",
+      "fields": {
+        "23:20": 1,
+        "13:12": 1,
+        "9:8": 2
+      },
+      "calculated_hz": null,
+      "code": "b00face0..b00fad10",
+      "meaning": "unknown auxiliary fields"
+    },
+    {
+      "address": "0x2047130",
+      "fields": {
+        "29:28": 1
+      },
+      "calculated_hz": 153600000,
+      "code": "b00fad7c -> 800396b8",
+      "meaning": "system source selector; shares register with unrelated 10-bit field"
+    },
+    {
+      "address": "0x2047108",
+      "fields": {
+        "5:0": 4,
+        "7": 1
+      },
+      "calculated_hz": 153600000,
+      "code": "800396e0..80039700",
+      "meaning": "system PLL divider"
+    },
+    {
+      "address": "0x2047114",
+      "fields": {
+        "26:16": 768,
+        "30": 1
+      },
+      "calculated_hz": 32000,
+      "code": "b00fad88 -> 8003952c",
+      "meaning": "low frequency branch, not proven audio LRCK"
+    },
+    {
+      "address": "0x2047140",
+      "fields": {
+        "29:28": 0,
+        "7:0": 2
+      },
+      "calculated_hz": 12288000,
+      "code": "b00fad9c -> 80039b60",
+      "meaning": "reference-derived branch; destination unknown"
+    },
+    {
+      "address": "0x2047138",
+      "fields": {
+        "10:0": 2
+      },
+      "calculated_hz": 12288000,
+      "code": "b00fada8 -> 800398c0",
+      "meaning": "reference-derived branch; destination unknown"
+    },
+    {
+      "address": "0x2047134",
+      "fields": {
+        "29:28": 0,
+        "24": 0,
+        "5:0": 3
+      },
+      "calculated_hz": 8192000,
+      "code": "b00fadc0 -> 80039994",
+      "meaning": "reference-derived branch; destination unknown"
+    }
+  ],
+  "theoretical_ratios": [
+    {
+      "sample_rate_hz": 32000,
+      "ratio_24_576MHz": 768,
+      "ratio_12_288MHz": 384
+    },
+    {
+      "sample_rate_hz": 48000,
+      "ratio_24_576MHz": 512,
+      "ratio_12_288MHz": 256
+    },
+    {
+      "sample_rate_hz": 96000,
+      "ratio_24_576MHz": 256,
+      "ratio_12_288MHz": 128
+    },
+    {
+      "sample_rate_hz": 192000,
+      "ratio_24_576MHz": 128,
+      "ratio_12_288MHz": 64
+    }
+  ],
+  "warning": "Ratios are arithmetic only: hardware support, I2S MCLK/BCLK/LRCK mux and external DAC remain unverified. No device I/O."
+}

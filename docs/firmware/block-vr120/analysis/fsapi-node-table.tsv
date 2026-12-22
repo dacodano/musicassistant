@@ -1,0 +1,6 @@
+name	string_address	table_entry	observed_id
+netremote.play.info.name	0xb070f79c	0xb07119d4	0x10304010
+netremote.play.info.text	0xb070f7b8	0xb07119f0	0x10304020
+netremote.play.info.artist	0xb070f7f4	0xb0711a28	0x10304040
+netremote.play.info.album	0xb070f810	0xb0711a44	0x10304050
+netremote.play.info.graphicuri	0xb070f82c	0xb0711a60	0x10304060

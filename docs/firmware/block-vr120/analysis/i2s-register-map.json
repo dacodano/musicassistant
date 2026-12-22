@@ -1,0 +1,757 @@
+{
+  "firmware_core_sha256": "d1caa7e4f2bd5f0913af5ca99c4f1bab5f0ab3f3b292671c46c20dd3c90c71ec",
+  "instruction_anchors": {
+    "0xb01007f4": "0x2180c0c",
+    "0xb0100d60": "0x7223e800",
+    "0xb0100d84": "0xb6110024",
+    "0xb00fc8ac": "0x52108a00",
+    "0xb00fc8d0": "0x22100100",
+    "0xb00fca38": "0xb6208122",
+    "0xb00fcacc": "0xb6208022",
+    "0xb00fd2ac": "0x32200008",
+    "0xb00fd404": "0x32200020",
+    "0x80032048": "0x3180034",
+    "0x80031d10": "0x23101ff8",
+    "0x80031d2c": "0x2227fbfd",
+    "0x80031d58": "0x32200401"
+  },
+  "i2s_context": "0xb012e6bc",
+  "i2s_base": "0x2017000",
+  "config_base": "0xb0146e0c",
+  "config_size": 276,
+  "config_after_mode_0x181": {
+    "0": 0,
+    "4": 1,
+    "8": 0,
+    "12": 2,
+    "16": 1,
+    "20": 0,
+    "24": 1,
+    "28": 0,
+    "32": 0,
+    "36": 1,
+    "40": 1,
+    "44": 1,
+    "48": 1,
+    "52": 0,
+    "56": 0,
+    "60": 0,
+    "64": 0,
+    "68": 1,
+    "72": 1,
+    "76": 1,
+    "80": 1,
+    "84": 0,
+    "88": 0,
+    "92": 0,
+    "96": 0,
+    "100": 0,
+    "104": 0,
+    "108": 0,
+    "112": 4,
+    "116": 1,
+    "120": 1,
+    "124": 1,
+    "128": 1,
+    "132": 1,
+    "136": 1,
+    "140": 1,
+    "144": 1,
+    "148": null,
+    "152": null,
+    "156": null,
+    "160": null,
+    "164": null,
+    "168": null,
+    "172": null,
+    "176": null,
+    "180": null,
+    "184": null,
+    "188": null,
+    "192": null,
+    "196": null,
+    "200": null,
+    "204": null,
+    "208": null,
+    "212": null,
+    "216": null,
+    "220": null,
+    "224": null,
+    "228": null,
+    "232": null,
+    "236": null,
+    "240": null,
+    "244": null,
+    "248": null,
+    "252": null,
+    "256": null,
+    "260": 1,
+    "264": 0,
+    "268": 0,
+    "272": 0
+  },
+  "inferred_zero_fill": {
+    "descriptor_offset": "0x411348",
+    "type": "0x4",
+    "address": "0xb0146ea0",
+    "bytes": 112,
+    "payload_offset": "0x4499b0",
+    "descriptor_and_payload_crc16_valid": true,
+    "confidence": "probable; loader semantics not verified"
+  },
+  "common_address": "0x2017004",
+  "common_fields": [
+    {
+      "lsb": 0,
+      "width": 1,
+      "mask": "0x1",
+      "config_offset": null,
+      "meaning": "set by packer; toggled 0 then 1 during restart"
+    },
+    {
+      "lsb": 1,
+      "width": 1,
+      "mask": "0x2",
+      "config_offset": 8,
+      "meaning": "unidentified"
+    },
+    {
+      "lsb": 2,
+      "width": 1,
+      "mask": "0x4",
+      "config_offset": 20,
+      "meaning": "unidentified"
+    },
+    {
+      "lsb": 3,
+      "width": 1,
+      "mask": "0x8",
+      "config_offset": 16,
+      "meaning": "unidentified"
+    },
+    {
+      "lsb": 4,
+      "width": 1,
+      "mask": "0x10",
+      "config_offset": 4,
+      "meaning": "unidentified"
+    },
+    {
+      "lsb": 5,
+      "width": 1,
+      "mask": "0x20",
+      "config_offset": 0,
+      "meaning": "set iff PCM rate equals 32000 Hz; exact electrical function unconfirmed"
+    },
+    {
+      "lsb": 6,
+      "width": 1,
+      "mask": "0x40",
+      "config_offset": 24,
+      "meaning": "unidentified"
+    },
+    {
+      "lsb": 7,
+      "width": 2,
+      "mask": "0x180",
+      "config_offset": 12,
+      "meaning": "unidentified"
+    },
+    {
+      "lsb": 9,
+      "width": 1,
+      "mask": "0x200",
+      "config_offset": 32,
+      "meaning": "unidentified"
+    },
+    {
+      "lsb": 12,
+      "width": 2,
+      "mask": "0x3000",
+      "config_offset": 28,
+      "meaning": "unidentified"
+    }
+  ],
+  "common_states": {
+    "32k_flag_0": {
+      "known_value": "0x159",
+      "unknown_mask": "0x0"
+    },
+    "32k_flag_1": {
+      "known_value": "0x179",
+      "unknown_mask": "0x0"
+    }
+  },
+  "lanes": [
+    {
+      "index": 0,
+      "config_a_address": "0x2017084",
+      "config_a_fields": [
+        {
+          "lsb": 1,
+          "width": 1,
+          "mask": "0x2",
+          "config_offset": 132,
+          "meaning": "unidentified"
+        },
+        {
+          "lsb": 3,
+          "width": 1,
+          "mask": "0x8",
+          "config_offset": 116,
+          "meaning": "unidentified"
+        },
+        {
+          "lsb": 4,
+          "width": 4,
+          "mask": "0xf0",
+          "config_offset": 100,
+          "meaning": "unidentified"
+        },
+        {
+          "lsb": 8,
+          "width": 1,
+          "mask": "0x100",
+          "config_offset": 8,
+          "meaning": "shared with common register bit 1"
+        },
+        {
+          "lsb": 9,
+          "width": 1,
+          "mask": "0x200",
+          "config_offset": 84,
+          "meaning": "unidentified"
+        },
+        {
+          "lsb": 10,
+          "width": 1,
+          "mask": "0x400",
+          "config_offset": 68,
+          "meaning": "unidentified"
+        },
+        {
+          "lsb": 11,
+          "width": 1,
+          "mask": "0x800",
+          "config_offset": 52,
+          "meaning": "unidentified"
+        },
+        {
+          "lsb": 12,
+          "width": 1,
+          "mask": "0x1000",
+          "config_offset": 36,
+          "meaning": "unidentified"
+        }
+      ],
+      "config_a_packed": {
+        "known_value": "0x140a",
+        "unknown_mask": "0x0"
+      },
+      "config_a_enabled": "0x140b",
+      "config_b_address": "0x201708c",
+      "config_b_fields": [
+        {
+          "lsb": 0,
+          "width": 1,
+          "mask": "0x1",
+          "config_offset": 260,
+          "meaning": "unidentified"
+        },
+        {
+          "lsb": 1,
+          "width": 1,
+          "mask": "0x2",
+          "config_offset": 244,
+          "meaning": "unidentified"
+        },
+        {
+          "lsb": 2,
+          "width": 1,
+          "mask": "0x4",
+          "config_offset": 228,
+          "meaning": "unidentified"
+        },
+        {
+          "lsb": 8,
+          "width": 1,
+          "mask": "0x100",
+          "config_offset": 212,
+          "meaning": "unidentified"
+        },
+        {
+          "lsb": 9,
+          "width": 1,
+          "mask": "0x200",
+          "config_offset": 196,
+          "meaning": "unidentified"
+        },
+        {
+          "lsb": 10,
+          "width": 1,
+          "mask": "0x400",
+          "config_offset": 180,
+          "meaning": "unidentified"
+        },
+        {
+          "lsb": 11,
+          "width": 1,
+          "mask": "0x800",
+          "config_offset": 164,
+          "meaning": "unidentified"
+        }
+      ],
+      "config_b_packed": {
+        "known_value": "0x1",
+        "unknown_mask": "0xf06"
+      },
+      "config_b_if_type4_zero_fill": {
+        "known_value": "0x1",
+        "unknown_mask": "0x0"
+      },
+      "status_address": "0x2017088"
+    },
+    {
+      "index": 1,
+      "config_a_address": "0x20170a4",
+      "config_a_fields": [
+        {
+          "lsb": 1,
+          "width": 1,
+          "mask": "0x2",
+          "config_offset": 136,
+          "meaning": "unidentified"
+        },
+        {
+          "lsb": 3,
+          "width": 1,
+          "mask": "0x8",
+          "config_offset": 120,
+          "meaning": "unidentified"
+        },
+        {
+          "lsb": 4,
+          "width": 4,
+          "mask": "0xf0",
+          "config_offset": 104,
+          "meaning": "unidentified"
+        },
+        {
+          "lsb": 8,
+          "width": 1,
+          "mask": "0x100",
+          "config_offset": 8,
+          "meaning": "shared with common register bit 1"
+        },
+        {
+          "lsb": 9,
+          "width": 1,
+          "mask": "0x200",
+          "config_offset": 88,
+          "meaning": "unidentified"
+        },
+        {
+          "lsb": 10,
+          "width": 1,
+          "mask": "0x400",
+          "config_offset": 72,
+          "meaning": "unidentified"
+        },
+        {
+          "lsb": 11,
+          "width": 1,
+          "mask": "0x800",
+          "config_offset": 56,
+          "meaning": "unidentified"
+        },
+        {
+          "lsb": 12,
+          "width": 1,
+          "mask": "0x1000",
+          "config_offset": 40,
+          "meaning": "unidentified"
+        }
+      ],
+      "config_a_packed": {
+        "known_value": "0x140a",
+        "unknown_mask": "0x0"
+      },
+      "config_a_enabled": "0x140b",
+      "config_b_address": "0x20170ac",
+      "config_b_fields": [
+        {
+          "lsb": 0,
+          "width": 1,
+          "mask": "0x1",
+          "config_offset": 264,
+          "meaning": "unidentified"
+        },
+        {
+          "lsb": 1,
+          "width": 1,
+          "mask": "0x2",
+          "config_offset": 248,
+          "meaning": "unidentified"
+        },
+        {
+          "lsb": 2,
+          "width": 1,
+          "mask": "0x4",
+          "config_offset": 232,
+          "meaning": "unidentified"
+        },
+        {
+          "lsb": 8,
+          "width": 1,
+          "mask": "0x100",
+          "config_offset": 216,
+          "meaning": "unidentified"
+        },
+        {
+          "lsb": 9,
+          "width": 1,
+          "mask": "0x200",
+          "config_offset": 200,
+          "meaning": "unidentified"
+        },
+        {
+          "lsb": 10,
+          "width": 1,
+          "mask": "0x400",
+          "config_offset": 184,
+          "meaning": "unidentified"
+        },
+        {
+          "lsb": 11,
+          "width": 1,
+          "mask": "0x800",
+          "config_offset": 168,
+          "meaning": "unidentified"
+        }
+      ],
+      "config_b_packed": {
+        "known_value": "0x0",
+        "unknown_mask": "0xf06"
+      },
+      "config_b_if_type4_zero_fill": {
+        "known_value": "0x0",
+        "unknown_mask": "0x0"
+      },
+      "status_address": "0x20170a8"
+    },
+    {
+      "index": 2,
+      "config_a_address": "0x20170c4",
+      "config_a_fields": [
+        {
+          "lsb": 1,
+          "width": 1,
+          "mask": "0x2",
+          "config_offset": 140,
+          "meaning": "unidentified"
+        },
+        {
+          "lsb": 3,
+          "width": 1,
+          "mask": "0x8",
+          "config_offset": 124,
+          "meaning": "unidentified"
+        },
+        {
+          "lsb": 4,
+          "width": 4,
+          "mask": "0xf0",
+          "config_offset": 108,
+          "meaning": "unidentified"
+        },
+        {
+          "lsb": 8,
+          "width": 1,
+          "mask": "0x100",
+          "config_offset": 8,
+          "meaning": "shared with common register bit 1"
+        },
+        {
+          "lsb": 9,
+          "width": 1,
+          "mask": "0x200",
+          "config_offset": 92,
+          "meaning": "unidentified"
+        },
+        {
+          "lsb": 10,
+          "width": 1,
+          "mask": "0x400",
+          "config_offset": 76,
+          "meaning": "unidentified"
+        },
+        {
+          "lsb": 11,
+          "width": 1,
+          "mask": "0x800",
+          "config_offset": 60,
+          "meaning": "unidentified"
+        },
+        {
+          "lsb": 12,
+          "width": 1,
+          "mask": "0x1000",
+          "config_offset": 44,
+          "meaning": "unidentified"
+        }
+      ],
+      "config_a_packed": {
+        "known_value": "0x140a",
+        "unknown_mask": "0x0"
+      },
+      "config_a_enabled": "0x140b",
+      "config_b_address": "0x20170cc",
+      "config_b_fields": [
+        {
+          "lsb": 0,
+          "width": 1,
+          "mask": "0x1",
+          "config_offset": 268,
+          "meaning": "unidentified"
+        },
+        {
+          "lsb": 1,
+          "width": 1,
+          "mask": "0x2",
+          "config_offset": 252,
+          "meaning": "unidentified"
+        },
+        {
+          "lsb": 2,
+          "width": 1,
+          "mask": "0x4",
+          "config_offset": 236,
+          "meaning": "unidentified"
+        },
+        {
+          "lsb": 8,
+          "width": 1,
+          "mask": "0x100",
+          "config_offset": 220,
+          "meaning": "unidentified"
+        },
+        {
+          "lsb": 9,
+          "width": 1,
+          "mask": "0x200",
+          "config_offset": 204,
+          "meaning": "unidentified"
+        },
+        {
+          "lsb": 10,
+          "width": 1,
+          "mask": "0x400",
+          "config_offset": 188,
+          "meaning": "unidentified"
+        },
+        {
+          "lsb": 11,
+          "width": 1,
+          "mask": "0x800",
+          "config_offset": 172,
+          "meaning": "unidentified"
+        }
+      ],
+      "config_b_packed": {
+        "known_value": "0x0",
+        "unknown_mask": "0xf06"
+      },
+      "config_b_if_type4_zero_fill": {
+        "known_value": "0x0",
+        "unknown_mask": "0x0"
+      },
+      "status_address": "0x20170c8"
+    },
+    {
+      "index": 3,
+      "config_a_address": "0x20170e4",
+      "config_a_fields": [
+        {
+          "lsb": 1,
+          "width": 1,
+          "mask": "0x2",
+          "config_offset": 144,
+          "meaning": "unidentified"
+        },
+        {
+          "lsb": 3,
+          "width": 1,
+          "mask": "0x8",
+          "config_offset": 128,
+          "meaning": "unidentified"
+        },
+        {
+          "lsb": 4,
+          "width": 4,
+          "mask": "0xf0",
+          "config_offset": 112,
+          "meaning": "unidentified"
+        },
+        {
+          "lsb": 8,
+          "width": 1,
+          "mask": "0x100",
+          "config_offset": 8,
+          "meaning": "shared with common register bit 1"
+        },
+        {
+          "lsb": 9,
+          "width": 1,
+          "mask": "0x200",
+          "config_offset": 96,
+          "meaning": "unidentified"
+        },
+        {
+          "lsb": 10,
+          "width": 1,
+          "mask": "0x400",
+          "config_offset": 80,
+          "meaning": "unidentified"
+        },
+        {
+          "lsb": 11,
+          "width": 1,
+          "mask": "0x800",
+          "config_offset": 64,
+          "meaning": "unidentified"
+        },
+        {
+          "lsb": 12,
+          "width": 1,
+          "mask": "0x1000",
+          "config_offset": 48,
+          "meaning": "unidentified"
+        }
+      ],
+      "config_a_packed": {
+        "known_value": "0x144a",
+        "unknown_mask": "0x0"
+      },
+      "config_a_enabled": "0x144b",
+      "config_b_address": "0x20170ec",
+      "config_b_fields": [
+        {
+          "lsb": 0,
+          "width": 1,
+          "mask": "0x1",
+          "config_offset": 272,
+          "meaning": "unidentified"
+        },
+        {
+          "lsb": 1,
+          "width": 1,
+          "mask": "0x2",
+          "config_offset": 256,
+          "meaning": "unidentified"
+        },
+        {
+          "lsb": 2,
+          "width": 1,
+          "mask": "0x4",
+          "config_offset": 240,
+          "meaning": "unidentified"
+        },
+        {
+          "lsb": 8,
+          "width": 1,
+          "mask": "0x100",
+          "config_offset": 224,
+          "meaning": "unidentified"
+        },
+        {
+          "lsb": 9,
+          "width": 1,
+          "mask": "0x200",
+          "config_offset": 208,
+          "meaning": "unidentified"
+        },
+        {
+          "lsb": 10,
+          "width": 1,
+          "mask": "0x400",
+          "config_offset": 192,
+          "meaning": "unidentified"
+        },
+        {
+          "lsb": 11,
+          "width": 1,
+          "mask": "0x800",
+          "config_offset": 176,
+          "meaning": "unidentified"
+        }
+      ],
+      "config_b_packed": {
+        "known_value": "0x0",
+        "unknown_mask": "0xf06"
+      },
+      "config_b_if_type4_zero_fill": {
+        "known_value": "0x0",
+        "unknown_mask": "0x0"
+      },
+      "status_address": "0x20170e8"
+    }
+  ],
+  "lane_bit0": "cleared during stop and set during successful start (b00fcab8, b00fd2a8)",
+  "lane_bit2": "pulsed high then low after queue cleanup (b00fd3c4); exact hardware effect unknown",
+  "status_bit0": "tested at base+0x88 in b00fcb3c; increments separate counter, then writes zero",
+  "init_offsets": {
+    "note": "Fourth bank offset differs in init vs pack/start; do not normalize.",
+    "family_offsets": [
+      "0x80",
+      "0xa0",
+      "0xc0",
+      "0x100"
+    ],
+    "plus_0x10_initial_sequence": [
+      "0xf07",
+      "0x0"
+    ],
+    "common_plus_8_sequence": [
+      "0x1",
+      "0xfffffffe"
+    ]
+  },
+  "system_context": "0xb012ed60",
+  "system_base": "0x2047100",
+  "i2s_system_setup": [
+    {
+      "address": "0x2047150",
+      "bits": "21:20",
+      "value": "3",
+      "code": "80039d1c -> 80039ee4",
+      "meaning": "I2S device-id-specific routing/configuration, physical effect unknown"
+    },
+    {
+      "address": "0x2047160",
+      "bits": "21:20",
+      "value": "1",
+      "code": "8003a368 -> 8003a538",
+      "meaning": "I2S device-id-specific enable/setup, physical effect unknown"
+    }
+  ],
+  "shared_clock_candidate": {
+    "address": "0x2047130",
+    "value_bits": "17:8",
+    "mask": "0x0003ff00",
+    "gate_bit": 23,
+    "gate_mask": "0x00800000",
+    "write_sequence": "clear bit23, replace bits17:8, set bit23",
+    "code": "80031cdc..80031d6c",
+    "read_code": "80031dd4..80031e04",
+    "selection_codes": [
+      "0",
+      "0x22c",
+      "0x2f5",
+      "0x300",
+      "0x355",
+      "0x359"
+    ],
+    "warning": "Shared multi-client system service (25 slots). Not proven to be an audio PLL or sample-rate divider."
+  },
+  "caveat": "No hardware register readout; values from static evaluation, not measurements. Unassigned bits are not established reserved bits."
+}

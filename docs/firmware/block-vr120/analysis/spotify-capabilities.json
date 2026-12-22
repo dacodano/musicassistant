@@ -1,0 +1,69 @@
+{
+  "core_sha256": "d1caa7e4f2bd5f0913af5ca99c4f1bab5f0ab3f3b292671c46c20dd3c90c71ec",
+  "zeroconf_response_template": {
+    "address": "0xb0ad1c68",
+    "field_names": [
+      "status",
+      "statusString",
+      "spotifyError",
+      "version",
+      "deviceID",
+      "deviceType",
+      "remoteName",
+      "activeUser",
+      "publicKey",
+      "brandDisplayName",
+      "modelDisplayName",
+      "libraryVersion",
+      "accountReq",
+      "clientID",
+      "productID",
+      "resolverVersion",
+      "groupStatus",
+      "tokenType",
+      "scope",
+      "availability",
+      "voiceSupport"
+    ],
+    "reference": "0xb0462f30..0xb0462fc8"
+  },
+  "legacy_config": {
+    "init_wrapper": "0xb0511e0c",
+    "max_bitrate_offset": 124,
+    "maximum_enum_in_legacy_sdk": 3
+  },
+  "legacy_capabilities": {
+    "name": "EsdkCapabilities",
+    "message_function": "0xb0525204",
+    "caller": "0xb053d234",
+    "limits": "Serialization path and message name; no proof of Lossless fields, server-side rules or wire payload."
+  },
+  "literal_search_counts": {
+    "supported_capabilities": 0,
+    "supported_drm_media_formats": 0,
+    "kSpAudioQualityHifi24": 0,
+    "FLAC_FLAC_24BIT": 0,
+    "hifi": 0,
+    "lossless": 2
+  },
+  "instruction_anchors": {
+    "0xb0462f30": "0xa3009040",
+    "0xb0462f50": "0x3100221",
+    "0xb0462f54": "0x313c780",
+    "0xb0462fc8": "0xab35dc74",
+    "0xb0511e14": "0x32d873d",
+    "0xb0511e20": "0x3280e60",
+    "0xb0511e50": "0xab0278f4",
+    "0xb0517710": "0xc6099f22",
+    "0xb0517714": "0x72080018",
+    "0xb0517738": "0x200002c",
+    "0xb051d5c4": "0x315873d",
+    "0xb051d5cc": "0x310ef40",
+    "0xb0525254": "0x30d873d",
+    "0xb0525264": "0x30997c0",
+    "0xb052523c": "0xabfa48f4",
+    "0xb0525294": "0xabfb59b4",
+    "0xb053d234": "0xabf3fe94"
+  },
+  "limitations": "Static firmware only. Absence of strings is not proof of absent capability. No device identities or credentials read or exported; no network login or hardware test."
+}

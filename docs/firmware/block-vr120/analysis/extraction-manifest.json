@@ -1,0 +1,216 @@
+{
+  "payload_md5": "9a6909c9247a68042fd39328f1110f58",
+  "original_sha256": "d1b9a407fbc9aa063401d83caa934f1ad6ac866fe2fdc3dc1dc21e65870f523e",
+  "original_size": 2995083,
+  "header_size": 124,
+  "isu_format_version": 1,
+  "version": "2.14.24.EX81323-1A9",
+  "customisation": "ir-mmi-FS2026-0500-0792",
+  "fields": {
+    "CompSize": {
+      "offset": 2800,
+      "value": 2693684
+    },
+    "DecompSize": {
+      "offset": 2832,
+      "value": 5174216
+    },
+    "CompBuffer": {
+      "offset": 2896,
+      "value": 2952790016
+    },
+    "DecompBuffer": {
+      "offset": 2768,
+      "value": 2969448448
+    }
+  },
+  "core": {
+    "compressed_offset": 22828,
+    "compressed_size": 2693684,
+    "decompressed_size": 5174216,
+    "sha256": "d1caa7e4f2bd5f0913af5ca99c4f1bab5f0ab3f3b292671c46c20dd3c90c71ec"
+  },
+  "archive": {
+    "offset": 2720220,
+    "size_field": 274853,
+    "index_size": 752,
+    "file_count": 25,
+    "files": [
+      {
+        "path": "icons/dlna_icon_large.jpg",
+        "offset": 2720986,
+        "size": 20854,
+        "compressed_size": 13086,
+        "sha256": "74c969dcfc1ca670f66a9961cc58217f5acd7a1932ec3a9e9ed1667519c60eea"
+      },
+      {
+        "path": "icons/dlna_icon_large.png",
+        "offset": 2734072,
+        "size": 8013,
+        "compressed_size": 8013,
+        "sha256": "739225d42236b91288cd14e4aa69ce3bb3250bf054f7000848c2445db1c959a5"
+      },
+      {
+        "path": "icons/dlna_icon_small.jpg",
+        "offset": 2742085,
+        "size": 13284,
+        "compressed_size": 7005,
+        "sha256": "de20655e37b0d5ae5f0853f498427a615a0df7b3f95778b67dd04f426ec0d252"
+      },
+      {
+        "path": "icons/dlna_icon_small.png",
+        "offset": 2749090,
+        "size": 2124,
+        "compressed_size": 2124,
+        "sha256": "5dd4150db29687ea3e0fede6a072351a2358d8b5c9b0f1c8fbe733e28b6bdfa5"
+      },
+      {
+        "path": "web/css/base/images/header_bg.png",
+        "offset": 2751214,
+        "size": 803,
+        "compressed_size": 803,
+        "sha256": "3e5f09545e943df97fbe15f00089d404adb8d7291c7538b61e1c290716605c28"
+      },
+      {
+        "path": "web/css/base/style-handheld.css",
+        "offset": 2752017,
+        "size": 2652,
+        "compressed_size": 886,
+        "sha256": "baf0f089fcf373db388bd3fb2c0b07dcd1e16882479d5064377364b7977dceb7"
+      },
+      {
+        "path": "web/css/base/style-screen.css",
+        "offset": 2752903,
+        "size": 3184,
+        "compressed_size": 1038,
+        "sha256": "d2e086fd8f2b54ff980cee7b0d2e69d7c21806c8bb458fda5d7e092f3f8b871a"
+      },
+      {
+        "path": "web/images/company_logo.png",
+        "offset": 2753941,
+        "size": 4334,
+        "compressed_size": 4334,
+        "sha256": "66915228d414e9b24f2cef83f30173d198f9708507ffcaae3d97ba85d3c7872a"
+      },
+      {
+        "path": "web/images/favicon.ico",
+        "offset": 2758275,
+        "size": 1150,
+        "compressed_size": 377,
+        "sha256": "c3cd38b9993aa79a538bcd2f17b7e7e4e899cf29b380adff3d1bd1550c9eedbf"
+      },
+      {
+        "path": "web/iperf/control.html",
+        "offset": 2758652,
+        "size": 4854,
+        "compressed_size": 1439,
+        "sha256": "c44ab833fa27d74d9994013b4b10275646aae1d0d5b8f3d57c1833ce6f84671a"
+      },
+      {
+        "path": "web/iperf/index.html",
+        "offset": 2760091,
+        "size": 132,
+        "compressed_size": 94,
+        "sha256": "0bf2271fcdc2b611b7fd4e9a7f279c75b05233a1642eab79a10cc9079f98c9c6"
+      },
+      {
+        "path": "web/iperf/info.html",
+        "offset": 2760185,
+        "size": 38,
+        "compressed_size": 38,
+        "sha256": "1dd50661f5eff8596ed27f3cc1597d9bc3caa5191fc8801d2298b72c0cd2e158"
+      },
+      {
+        "path": "web/js/jquery-1.6.2.min.js",
+        "offset": 2760223,
+        "size": 91556,
+        "compressed_size": 32048,
+        "sha256": "d16d07a0353405fcec95f7efc50a2621bc7425f9a5e8895078396fb0dc460c4f"
+      },
+      {
+        "path": "web/js/jsbn.js",
+        "offset": 2792271,
+        "size": 15161,
+        "compressed_size": 5108,
+        "sha256": "61de67d61cf9977a30ebbd11f82570d4472620e3e15af06e4c6564d96faa091a"
+      },
+      {
+        "path": "web/js/prng4.js",
+        "offset": 2797379,
+        "size": 1009,
+        "compressed_size": 466,
+        "sha256": "9f27554859db05d776233142664db7d65867d6b52e9ada830c7e2fe50df91718"
+      },
+      {
+        "path": "web/js/rng.js",
+        "offset": 2797845,
+        "size": 1883,
+        "compressed_size": 799,
+        "sha256": "13a4bbc07313a1f6cd9adf38adbb512c63369e7e99ffc9477de764dd3e88f174"
+      },
+      {
+        "path": "web/js/rsa.js",
+        "offset": 2798644,
+        "size": 2644,
+        "compressed_size": 1076,
+        "sha256": "e35376a7e422bfacb8c2d2e2b797cee63ac6db16471f4348ae356db0f5294208"
+      },
+      {
+        "path": "web/languages/en.json",
+        "offset": 2799720,
+        "size": 6032,
+        "compressed_size": 1798,
+        "sha256": "a4b6e63d9d0c69dea9e73cae5b6d8e2c08099df758bc78a890446e9c164fe5b3"
+      },
+      {
+        "path": "web/languages/test.json",
+        "offset": 2801518,
+        "size": 6032,
+        "compressed_size": 1996,
+        "sha256": "07a09a1cc98d4783e0c38489ed18b85865602352729d288cefeafb865cff4e9b"
+      },
+      {
+        "path": "web/Network.html",
+        "offset": 2803514,
+        "size": 9401,
+        "compressed_size": 1510,
+        "sha256": "0e5798a6ecf92983ddec67f520579801cf27b4e7c85a68bda8936b1228c7d150"
+      },
+      {
+        "path": "web/Status.html",
+        "offset": 2805024,
+        "size": 4493,
+        "compressed_size": 947,
+        "sha256": "1ae4bfb6fca9d2be7fb7f183f5b935b7c1bf8f6e6533731a22b8cf355e323c51"
+      },
+      {
+        "path": "web/Update.html",
+        "offset": 2805971,
+        "size": 941,
+        "compressed_size": 497,
+        "sha256": "82ebaf1b427d5d436e4e9ebfed78f37a4d6b829650b360baf8888fd59904458f"
+      },
+      {
+        "path": "web/common-1.0.3.js",
+        "offset": 2806468,
+        "size": 83985,
+        "compressed_size": 17138,
+        "sha256": "1f839a4ba742488dacc6c8fe31be6063710a210ea0485cfa2880a30df5057d4f"
+      },
+      {
+        "path": "web/index.html",
+        "offset": 2823606,
+        "size": 1878,
+        "compressed_size": 761,
+        "sha256": "921eb92adda0aa5770e28996c5527e17ef991711334443c97d41bf27a1db5a7e"
+      },
+      {
+        "path": "FwImage/sd8782_uapsta.bin",
+        "offset": 2824367,
+        "size": 236240,
+        "compressed_size": 170716,
+        "sha256": "e5f2259b65df33dddfc350104a0d976c496d3f257cd0508fa4eb6be8160c548b"
+      }
+    ]
+  }
+}

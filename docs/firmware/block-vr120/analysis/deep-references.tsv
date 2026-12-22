@@ -1,0 +1,39 @@
+target	address_or_id	instruction	register	trace	disassembly
+%s - Added next URI and metadata	0xb0b320b8	0xb04e22e0	D1Ar3	b04e22c8,b04e22d0,b04e22e0	b04e22e0: 0313ea00            ADD       D1Ar3,D1Ar3,#0x7d40
+CDS_DeserializeDidlToObjectEx	0xb0b27cbc	0xb04d7c88	D0Ar4	b04d7c60,b04d7c70,b04d7c88	b04d7c88: 0216ca20            ADD       D0Ar4,D0Ar4,#0xd944
+CDS_DeserializeDidlToObjectEx	0xb0b27cbc	0xb04d7fdc	D0Ar4	b04d7fc4,b04d7fcc,b04d7fdc	b04d7fdc: 0216ca20            ADD       D0Ar4,D0Ar4,#0xd944
+CDS_DeserializeDidlToObjectEx	0xb0b27cbc	0xb04d81f4	D0Ar4	b04d81d8,b04d81e4,b04d81f4	b04d81f4: 0216ca20            ADD       D0Ar4,D0Ar4,#0xd944
+CDS_DeserializeDidlToObjectEx	0xb0b27cbc	0xb04d8294	D0Ar4	b04d8278,b04d8284,b04d8294	b04d8294: 0216ca20            ADD       D0Ar4,D0Ar4,#0xd944
+I2SRecvData(): FSB_TYPE_DATA_PCM stream %u, type %u, channel %u, len %u	0xb0146d3c	0xb0100d48	D1Ar3	b0100d28,b0100d3c,b0100d48	b0100d48: 031352a0            ADD       D1Ar3,D1Ar3,#0x6a54
+Notifying kSpPlaybackNotifyMetadataChanged	0xb0e70890	0xb0513f58	D1Ar5	b0513f4c,b0513f58	b0513f58: 03084480            ADD       D1Ar5,D1Ar5,#0x890
+Notifying kSpPlaybackNotifyMetadataChanged	0xb0e70890	0xb0514264	D1Ar5	b0514258,b0514264	b0514264: 03084480            ADD       D1Ar5,D1Ar5,#0x890
+SetAVTransportURI	0xb0b24238	0xb04c5954	D1Ar3	b04c593c,b04c5948,b04c5954	b04c5954: 0314f600            ADD       D1Ar3,D1Ar3,#0x9ec0
+SetAVTransportURI	0xb0b24238	0xb04d0694	D0Ar2	b04d0684,b04d0690,b04d0694	b04d0694: 021cf600            ADD       D0Ar2,D0Ar2,#0x9ec0
+SetAVTransportURI	0xb0b24238	0xb04d140c	D0Ar2	b04d13fc,b04d1408,b04d140c	b04d140c: 021cf600            ADD       D0Ar2,D0Ar2,#0x9ec0
+SetAVTransportUri	0xb0b3055c	0xb04de980	D1Ar5	b04de960,b04de96c,b04de980	b04de980: 030b0f20            ADD       D1Ar5,D1Ar5,#0x61e4
+SetAVTransportUri	0xb0b3055c	0xb04e13b8	D1Ar5	b04e1390,b04e13a0,b04e13b8	b04e13b8: 030b0f20            ADD       D1Ar5,D1Ar5,#0x61e4
+SetAVTransportUri	0xb0b3055c	0xb04e13f4	D1Ar5	b04e13cc,b04e13dc,b04e13f4	b04e13f4: 030b0f20            ADD       D1Ar5,D1Ar5,#0x61e4
+SetAVTransportUri	0xb0b3055c	0xb04e1584	D1Ar5	b04e1564,b04e1570,b04e1584	b04e1584: 030b0f20            ADD       D1Ar5,D1Ar5,#0x61e4
+SetAVTransportUri	0xb0b3055c	0xb04e15c0	D1Ar5	b04e1598,b04e15a8,b04e15c0	b04e15c0: 030b0f20            ADD       D1Ar5,D1Ar5,#0x61e4
+SetNextAVTransportURI	0xb0b24220	0xb04c592c	D1Ar3	b04c5914,b04c5920,b04c592c	b04c592c: 0314f540            ADD       D1Ar3,D1Ar3,#0x9ea8
+SetNextAVTransportURI	0xb0b24220	0xb04d0358	D0Ar2	b04d0348,b04d0354,b04d0358	b04d0358: 021cf540            ADD       D0Ar2,D0Ar2,#0x9ea8
+SetNextAVTransportURI	0xb0b24220	0xb04d144c	D0Ar2	b04d143c,b04d1448,b04d144c	b04d144c: 021cf540            ADD       D0Ar2,D0Ar2,#0x9ea8
+SetNextAVTransportUri	0xb0b30544	0xb04de8b0	D1Ar5	b04de890,b04de89c,b04de8b0	b04de8b0: 030b0e60            ADD       D1Ar5,D1Ar5,#0x61cc
+SetNextAVTransportUri	0xb0b30544	0xb04df568	D1Ar5	b04df540,b04df550,b04df568	b04df568: 030b0e60            ADD       D1Ar5,D1Ar5,#0x61cc
+SetNextAVTransportUri	0xb0b30544	0xb04df5a4	D1Ar5	b04df57c,b04df58c,b04df5a4	b04df5a4: 030b0e60            ADD       D1Ar5,D1Ar5,#0x61cc
+SetNextAVTransportUri	0xb0b30544	0xb04df63c	D1Ar5	b04df61c,b04df628,b04df63c	b04df63c: 030b0e60            ADD       D1Ar5,D1Ar5,#0x61cc
+SpGetMetadata	0xb0e6ffe8	0xb05112b4	D0.6	b05112a8,b05112b4	b05112b4: 0237ff40            ADD       D0.6,D0.6,#0xffe8
+SpGetMetadata	0xb0e6ffe8	0xb05112c8	D0Ar6	b05112a8,b05112b4,b05112c8	b05112c8: 00080c04            MOV       D0Ar6,D0.6
+Spotify server did not send image URL	0xb0e70334	0xb0512d68	D1Ar5	b0512d60,b0512d68	b0512d68: 030819a0            ADD       D1Ar5,D1Ar5,#0x334
+decoder decode error!!	0xb02729d8	0xb0117414	D1Ar3	b0117404,b011740c,b0117414	b0117414: 03113780            ADD       D1Ar3,D1Ar3,#0x26f0
+decoder input error!!	0xb02729c0	0xb01173c0	D1Ar3	b01173b0,b01173b8,b01173c0	b01173c0: 031136c0            ADD       D1Ar3,D1Ar3,#0x26d8
+decoder write PCM error!!	0xb02729f0	0xb01174a0	D1Ar3	b0117490,b0117498,b01174a0	b01174a0: 03113840            ADD       D1Ar3,D1Ar3,#0x2708
+dmrCtCmdDpqListAddItem	0xb0b334cc	0xb04e22e4	D0Ar4	b04e22cc,b04e22d4,b04e22e4	b04e22e4: 02148aa0            ADD       D0Ar4,D0Ar4,#0x9154
+dmrCtPmsCallback	0xb0b33584	0xb04e2ae4	D0Ar4	b04e2acc,b04e2ad4,b04e2ae4	b04e2ae4: 02149060            ADD       D0Ar4,D0Ar4,#0x920c
+dmrMtGenerateCallback	0xb0b31e64	0xb04de038	D0Ar4	b04de018,b04de020,b04de038	b04de038: 0213d760            ADD       D0Ar4,D0Ar4,#0x7aec
+fLaCID3	0xb0272960	0xb0113500	A0.2	b0113500	b0113500: a7101a1c            GETD      A0.2,[A1GbP+#208]
+fLaCID3	0xb0272960	0xb0113504	D1Ar5	b0113500,b0113504	b0113504: a3104c40            MOV       D1Ar5,A0.2
+flacErrorCallback	0xb015f330	0xb0108574	D0Ar4	b0108558,b0108560,b0108574	b0108574: 02178240            ADD       D0Ar4,D0Ar4,#0xf048
+i2sSendAudio(): [stream-ID = discardStreamId] => dropping buffer	0xb0146cf8	0xb0100b04	D1Ar3	b0100af4,b0100afc,b0100b04	b0100b04: 03135080            ADD       D1Ar3,D1Ar3,#0x6a10
+netremote.play.info.name ID	0x10304010	0xb046a900	D1Ar1	b046a8fc,b046a900	b046a900: 031a0080            ADD       D1Ar1,D1Ar1,#0x4010
+netremote.play.info.text ID	0x10304020	0xb046a914	D1Ar1	b046a910,b046a914	b046a914: 031a0100            ADD       D1Ar1,D1Ar1,#0x4020

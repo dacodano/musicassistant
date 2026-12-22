@@ -1,0 +1,71 @@
+address	literal
+0xb0b24000	u</CurrentVolume>
+0xb0b24014	GetVolume
+0xb0b24020	<CurrentMute>%d</CurrentMute>
+0xb0b24040	GetMute
+0xb0b24048	<Source>%s</Source><Sink>%s</Sink>
+0xb0b2406c	urn:schemas-upnp-org:service:ConnectionManager:1
+0xb0b240a0	GetProtocolInfo
+0xb0b240b0	<RcsID>%d</RcsID><AVTransportID>%d</AVTransportID><ProtocolInfo>%s</ProtocolInfo><PeerConnectionManager>%s</PeerConnectionManager><PeerConnectionID>%d</PeerConnectionID><Direction>%s</Direction><Status>%s</Status>
+0xb0b24188	GetCurrentConnectionInfo
+0xb0b241a4	<ConnectionIDs>%s</ConnectionIDs>
+0xb0b241c8	GetCurrentConnectionIDs
+0xb0b241e0	urn:schemas-upnp-org:service:AVTransport:1
+0xb0b2420c	Stop
+0xb0b24214	SetPlayMode
+0xb0b24220	SetNextAVTransportURI
+0xb0b24238	SetAVTransportURI
+0xb0b2424c	Seek
+0xb0b24254	Previous
+0xb0b24260	Play
+0xb0b24268	Pause
+0xb0b24270	Next
+0xb0b24278	<PlayMode>%s</PlayMode><RecQualityMode>%s</RecQualityMode>
+0xb0b242b4	GetTransportSettings
+0xb0b242cc	<CurrentTransportState>%s</CurrentTransportState><CurrentTransportStatus>%s</CurrentTransportStatus><CurrentSpeed>%s</CurrentSpeed>
+0xb0b24350	GetTransportInfo
+0xb0b24364	<Track>%u</Track><TrackDuration>%s</TrackDuration><TrackMetaData>%s</TrackMetaData><TrackURI>%s</TrackURI><RelTime>%s</RelTime><AbsTime>%s</AbsTime><RelCount>%d</RelCount><AbsCount>%d</AbsCount>
+0xb0b24428	GetPositionInfo
+0xb0b24438	<NrTracks>%u</NrTracks><MediaDuration>%s</MediaDuration><CurrentURI>%s</CurrentURI><CurrentURIMetaData>%s</CurrentURIMetaData><NextURI>%s</NextURI><NextURIMetaData>%s</NextURIMetaData><PlayMedium>%s</PlayMedium><RecordMedium>%s</RecordMedium><WriteStatus>%s</WriteStatus>
+0xb0b24548	GetMediaInfo
+0xb0b24558	<PlayMedia>%s</PlayMedia><RecMedia>%s</RecMedia><RecQualityModes>%s</RecQualityModes>
+0xb0b245b0	GetDeviceCapabilities
+0xb0b245c8	<Actions>%s</Actions>
+0xb0b245e0	GetCurrentTransportActions
+0xb0b304d0	<- %s.%s
+0xb0b304dc	AVTransport
+0xb0b304e8	Stop
+0xb0b304f0	-> %s.%s(%u)
+0xb0b30500	Invalid InstanceID
+0xb0b30514	-> %s.%s(%u,%s)
+0xb0b30524	SetPlayMode
+0xb0b30530	-> %s.%s(%u,%s,%s)
+0xb0b30544	SetNextAVTransportUri
+0xb0b3055c	SetAVTransportUri
+0xb0b30570	Seek
+0xb0b30578	Previous
+0xb0b30584	Play
+0xb0b3058c	Pause
+0xb0b30594	Next
+0xb0b3059c	GetTransportSettings
+0xb0b305b4	GetTransportInfo
+0xb0b305c8	GetPositionInfo
+0xb0b305d8	GetMediaInfo
+0xb0b305e8	GetCurrentTransportActions
+0xb0b30604	Invalid connection reference
+0xb0b30624	Play Mode Not Supported
+0xb0b3063c	<- %s.%s Error: %s
+0xb0b30650	http
+0xb0b306a0	Content-Type
+0xb0b306b0	Resource not found
+0xb0b306c4	Illegal MIME type
+0xb0b306d8	-> %s.%s(%u,%s,%d)
+0xb0b306ec	RenderingControl
+0xb0b30700	SetVolume
+0xb0b3070c	Master
+0xb0b30714	Argument Value Invalid
+0xb0b3072c	SetMute
+0xb0b30734	GetVolume
+0xb0b30740	GetMute
+0xb0b30748	Transport is locked
+0xb0b3075c	Transition not available
