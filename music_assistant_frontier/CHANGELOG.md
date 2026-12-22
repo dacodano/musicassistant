@@ -1,3 +1,13 @@
+# 2.10.16.23 – Experimental standalone FLAC hybrid resume
+
+- Keep opt-in close framing for the initial live/flow FLAC GET. Before native
+  FSAPI Play on the same URI, confirm that the standalone radio is paused and
+  arm chunked framing for subsequent GETs. Reset the marker with the media.
+- Keep existing MA queue and Spotify source/session handling, audio formats,
+  pacing, buffers, groups, finite tracks, and default Pause-as-stop unchanged.
+- Standalone VR-120 direct 48 kHz FLAC24 hybrid test resumed audibly after pause.
+  Integrated MA resume position and source changes still need hardware tests.
+
 # 2.10.16.22 – Experimental standalone FLAC HTTP close
 
 - Opt-in per physical player: continuous FLAC uses HTTP connection-close

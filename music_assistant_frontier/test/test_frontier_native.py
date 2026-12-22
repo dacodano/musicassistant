@@ -420,7 +420,7 @@ class NativeTests(unittest.IsolatedAsyncioTestCase):
                                                        "Connection": "keep-alive"})
                     if length is not None:
                         resp.content_length = length
-                    selected = _frontier_close_flac(resp, player, fmt, profile)
+                    selected = _frontier_close_flac(resp, player, fmt.content_type, profile, request)
                     applied.append(selected)
                     if not selected and profile == "chunked":
                         resp.enable_chunked_encoding()
@@ -461,12 +461,100 @@ class NativeTests(unittest.IsolatedAsyncioTestCase):
                 finally:
                     await runner.cleanup()
 
+    async def test_hybrid_resume_arms_only_current_paused_stream(self):
+        path = "/flow/session/queue/item/player.flac"
+        for role, status, enabled, current, expected in (
+            (0, 3, True, path, True),
+            (0, 2, True, path, False),
+            (0, 3, False, path, False),
+            (0, 3, True, "/flow/new/queue/item/player.flac", False),
+            (2, 3, True, path, False),
+        ):
+            with self.subTest(role=role, status=status, enabled=enabled, current=current):
+                player = SimpleNamespace(
+                    _command_lock=asyncio.Lock(), _ma_media=SimpleNamespace(uri="http://ma" + current),
+                    _frontier_flac_close_path=path, _frontier_flac_resume_path=None,
+                    _optional=AsyncMock(return_value=status),
+                    get_config_value=lambda key, default: enabled
+                    if key == "frontier_flac_http_close" else False,
+                    api=SimpleNamespace(get=AsyncMock(return_value=role), set=AsyncMock()),
+                    logger=Mock(),
+                )
+                async def set_(node, value):
+                    self.assertEqual((node, value), ("play.control", 1))
+                    # The radio may issue its GET while the command is still awaiting a reply.
+                    self.assertEqual(player._frontier_flac_resume_path, path if expected else None)
+                player.api.set.side_effect = set_
+                await FrontierPlayer._transport(player, "play")
+                player.api.set.assert_awaited_once()
+
+        player.provider = SimpleNamespace(wav_relays=SimpleNamespace(discard_player=Mock()))
+        player.player_id = "test"
+        player._frontier_flac_resume_path = path
+        FrontierPlayer._clear_media(player)
+        self.assertIsNone(player._frontier_flac_resume_path)
+        self.assertIsNone(player._frontier_flac_close_path)
+
+    async def test_hybrid_resume_wire_same_uri_and_fresh_uri(self):
+        from aiohttp import web
+        from music_assistant_models.enums import ContentType
+        from music_assistant.controllers.streams.controller import _frontier_close_flac
+
+        player = SimpleNamespace(provider=SimpleNamespace(domain="frontier_silicon"),
+                                 group=SimpleNamespace(role=0),
+                                 get_config_value=lambda key, default: True)
+        async def handler(request):
+            resp = web.StreamResponse(headers={"Content-Type": "audio/flac"})
+            self.assertTrue(_frontier_close_flac(resp, player, ContentType.FLAC, "default", request))
+            await resp.prepare(request)
+            if request.method == "GET":
+                await resp.write(b"abc")
+                await resp.write(b"def")
+            await resp.write_eof()
+            return resp
+        app = web.Application()
+        app.router.add_get("/{session}", handler)
+        runner = web.AppRunner(app)
+        await runner.setup()
+        try:
+            site = web.TCPSite(runner, "127.0.0.1", 0)
+            await site.start()
+            async def wire(method, path):
+                reader, writer = await asyncio.open_connection(*runner.addresses[0])
+                try:
+                    writer.write(f"{method} {path} HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n".encode())
+                    await writer.drain()
+                    data = await asyncio.wait_for(reader.read(), 5)
+                    return data.split(b"\r\n\r\n", 1)
+                finally:
+                    writer.close()
+                    await writer.wait_closed()
+            headers, body = await wire("HEAD", "/old")
+            self.assertFalse(hasattr(player, "_frontier_flac_close_path"))
+            self.assertEqual(body, b"")
+            headers, body = await wire("GET", "/old")
+            self.assertNotIn(b"transfer-encoding:", headers.lower())
+            self.assertEqual(body, b"abcdef")
+            self.assertEqual(player._frontier_flac_close_path, "/old")
+            player._frontier_flac_resume_path = "/old"
+            headers, body = await wire("HEAD", "/old")
+            self.assertEqual(body, b"")
+            headers, body = await wire("GET", "/old")
+            self.assertIn(b"transfer-encoding: chunked", headers.lower())
+            self.assertEqual(body, b"3\r\nabc\r\n3\r\ndef\r\n0\r\n\r\n")
+            headers, body = await wire("GET", "/new")
+            self.assertNotIn(b"transfer-encoding:", headers.lower())
+            self.assertEqual(body, b"abcdef")
+            self.assertEqual(player._frontier_flac_close_path, "/new")
+        finally:
+            await runner.cleanup()
+
     def test_frontier_close_flac_wiring(self):
         import inspect
         from music_assistant.controllers.streams.controller import StreamsController
         for method in (StreamsController.serve_queue_flow_stream,
                        StreamsController._prepare_audio_source_stream):
-            self.assertIn("_frontier_close_flac(resp, player, output_format, http_profile)",
+            self.assertIn("_frontier_close_flac(resp, player, output_format.content_type, http_profile, request)",
                           inspect.getsource(method))
         single = inspect.getsource(StreamsController.serve_queue_item_stream)
         self.assertIn("queue_item.media_type in (MediaType.RADIO, MediaType.AUDIO_SOURCE)\n"

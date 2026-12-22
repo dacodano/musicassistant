@@ -118,11 +118,12 @@ if original.count(pacing_anchor) != 1:
     raise RuntimeError("Unexpected upstream playback pacing selection; stop build")
 original = original.replace(pacing_anchor, pacing_replacement, 1)
 
-# Frontier continuous FLAC framing: opt-in HTTP close delimiting for
+# Frontier continuous FLAC framing: opt-in HTTP close with chunked resume for
 # confirmed standalone players only. Keep explicit lengths and finite
 # tracks unchanged. Never change the audio payload or pacing.
 http_close_helper = '''def _frontier_close_flac(
-    response: web.StreamResponse, player: Player, output_format: AudioFormat, http_profile: str
+    response: web.StreamResponse, player: Player, content_type: ContentType,
+    http_profile: str, request: web.Request,
 ) -> bool:
     """Use connection-delimited framing for an opted-in standalone Frontier FLAC stream."""
     role = getattr(getattr(player, "group", None), "role", None)
@@ -130,7 +131,7 @@ http_close_helper = '''def _frontier_close_flac(
         player.provider.domain != "frontier_silicon"
         or type(role) is not int
         or role != 0
-        or output_format.content_type != ContentType.FLAC
+        or content_type != ContentType.FLAC
         or http_profile == "forced_content_length"
         or response.content_length is not None
         or "Transfer-Encoding" in response.headers
@@ -138,12 +139,25 @@ http_close_helper = '''def _frontier_close_flac(
     ):
         return False
 
+    if getattr(player, "_frontier_flac_resume_path", None) == request.path:
+        response.enable_chunked_encoding()
+        response.force_close()
+        response.headers["Connection"] = "close"
+        if request.method == "GET":
+            logging.getLogger("music_assistant.streams").debug(
+                "Frontier standalone FLAC: chunked resume")
+        return True
+
+    if request.method == "GET":
+        player._frontier_flac_close_path = request.path
     # force_close alone does not prevent aiohttp's automatic HTTP/1.1 chunking.
     # This flag is checked by the wire-level regression test in the pinned image.
     response._length_check = False
     response.force_close()
     response.headers["Connection"] = "close"
-    logging.getLogger(__name__).debug("Frontier standalone FLAC: HTTP close framing enabled")
+    if request.method == "GET":
+        logging.getLogger("music_assistant.streams").debug(
+            "Frontier standalone FLAC: HTTP close framing enabled")
     return True
 
 
@@ -156,7 +170,7 @@ single_anchor = '\n            elif http_profile == "chunked":\n                
 single_replacement = """
             elif (
                 queue_item.media_type in (MediaType.RADIO, MediaType.AUDIO_SOURCE)
-                and _frontier_close_flac(resp, player, output_format, http_profile)
+                and _frontier_close_flac(resp, player, output_format.content_type, http_profile, request)
             ):
                 pass
             elif http_profile == "chunked":
@@ -167,7 +181,7 @@ if original.count(single_anchor) != 1:
 original = original.replace(single_anchor, single_replacement, 1)
 live_anchor = '\n        elif http_profile == "chunked":\n            resp.enable_chunked_encoding()\n'
 live_replacement = """
-        elif _frontier_close_flac(resp, player, output_format, http_profile):
+        elif _frontier_close_flac(resp, player, output_format.content_type, http_profile, request):
             pass
         elif http_profile == "chunked":
             resp.enable_chunked_encoding()
@@ -175,6 +189,24 @@ live_replacement = """
 if original.count(live_anchor) != 2:
     raise RuntimeError("Unexpected upstream live stream HTTP framing; stop build")
 original = original.replace(live_anchor, live_replacement)
+source_head_call = "return await self._serve_audio_source_head(request, session)"
+if original.count(source_head_call) != 1:
+    raise RuntimeError("Unexpected upstream source HEAD call; stop build")
+original = original.replace(source_head_call,
+                            "return await self._serve_audio_source_head(request, session, player)", 1)
+source_head_sig = "self, request: web.Request, session: AudioSourceSession\n    ) -> web.StreamResponse:"
+if original.count(source_head_sig) != 1:
+    raise RuntimeError("Unexpected upstream source HEAD signature; stop build")
+original = original.replace(source_head_sig,
+                            "self, request: web.Request, session: AudioSourceSession, player: Player\n    ) -> web.StreamResponse:", 1)
+source_head_anchor = 'headers=_audio_source_headers(session, head_fmt)\n        )\n        await resp.prepare(request)'
+if original.count(source_head_anchor) != 1:
+    raise RuntimeError("Unexpected upstream source HEAD framing; stop build")
+original = original.replace(source_head_anchor,
+    'headers=_audio_source_headers(session, head_fmt)\n        )\n'
+    '        _frontier_close_flac(resp, player, ContentType.try_parse(head_fmt),\n'
+    '                             player.get_config_value(CONF_HTTP_PROFILE, "default"), request)\n'
+    '        await resp.prepare(request)', 1)
 controller.write_text(original)
 py_compile.compile(str(controller), doraise=True)
 

@@ -52,6 +52,8 @@ class FrontierPlayer(Player):
         self._command_lock = asyncio.Lock()
         self._ma_media = None
         self._next_media = None
+        self._frontier_flac_close_path = None
+        self._frontier_flac_resume_path = None
         self._modes = {}
         self._mode = None
         self._steps = None
@@ -104,7 +106,7 @@ class FrontierPlayer(Player):
                         advanced=False),
             ConfigEntry(key="frontier_flac_http_close", type=ConfigEntryType.BOOLEAN,
                         default_value=False, label="Frontier: FLAC HTTP Close (experimentell)",
-                        description="Nur kontinuierliche FLAC-Streams an Einzelgeräte ohne HTTP Chunked Encoding. "
+                        description="Kontinuierliches FLAC einzeln: HTTP Close beim Start, Chunked nach bestätigter Pause. "
                                     "Gruppen, MP3, WAV und PCM bleiben unverändert. Wirkt ab dem nächsten Streamstart.",
                         advanced=True),
             ConfigEntry(key="replace_pause_with_stop", type=ConfigEntryType.BOOLEAN,
@@ -632,6 +634,19 @@ class FrontierPlayer(Player):
                         role = await self.api.get("multiroom.group.state")
                         if type(role) is not int or role not in (0, SERVER):
                             raise FSError("Pause/Play requires a standalone radio or native group leader")
+                        if (
+                            action == "play"
+                            and role == 0
+                            and (close_path := getattr(self, "_frontier_flac_close_path", None))
+                            and close_path == urlsplit(self._ma_media.uri).path
+                            and self.get_config_value("frontier_flac_http_close", False)
+                            and await self._optional("play.status") == 3
+                        ):
+                            # The Block closes the live FLAC GET when paused. Arm the
+                            # fallback before sending Play, so its immediate reconnect
+                            # is chunked, with the same URI and MA session.
+                            self._frontier_flac_resume_path = close_path
+                            self.logger.debug("Frontier FLAC: chunked resume armed for %s", close_path)
                         await self.api.set("play.control", 1 if action == "play" else 2)
                     else:
                         renderer = await self._get_renderer()
@@ -666,6 +681,8 @@ class FrontierPlayer(Player):
 
     def _clear_media(self):
         self.provider.wav_relays.discard_player(self.player_id)
+        self._frontier_flac_close_path = None
+        self._frontier_flac_resume_path = None
         self._ma_media = None
         self._next_media = None
         self._attr_current_media = None
