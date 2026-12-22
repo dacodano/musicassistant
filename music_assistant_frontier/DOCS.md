@@ -1,6 +1,6 @@
 # Native Frontier – separate test app
 
-**Version:** 2.10.16.20. **App:** Music Assistant Frontier (slug
+**Version:** 2.10.16.21. **App:** Music Assistant Frontier (slug
 `music_assistant_covela_frontier`). The earlier stable app is not upgraded.
 Both server instances use the same host ports; stop all other Music Assistant
 server apps before starting this one. Do not copy or restore the older app's
@@ -42,6 +42,10 @@ the same ports. Do not remove the old app until the new instance is tested.
    depth throughout the stream. Disable flow on a standalone player if
    per-track bit depth is required; leave the group flow setting unchanged.
    Stop playback before changing the format.
+   To test native Pause/Play, disable **Pause durch Stopp ersetzen** on the
+   physical output (the leader for a native group). The default remains on.
+   MA's existing queue pause timeout is unchanged; live/group hardware
+   acceptance still needs verification.
 5. Under MA's built-in **Sync Group Player** create a saved group with just
    these Frontier players. Do not create a Universal Group. The native
    provider issues hardware create/add/remove/destroy commands via FSAPI,

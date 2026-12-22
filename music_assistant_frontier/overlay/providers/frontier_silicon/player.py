@@ -618,8 +618,19 @@ class FrontierPlayer(Player):
         async with self._command_lock:
             try:
                 if self._ma_media is not None:
-                    renderer = await self._get_renderer()
-                    await getattr(renderer, "async_" + action)()
+                    if action in ("play", "pause") and not self.get_config_value(
+                        "replace_pause_with_stop", True
+                    ):
+                        # Frontier may omit Play from CurrentTransportActions when paused,
+                        # although the physical transport can resume. Avoid DmrDevice's
+                        # silent command suppression; keep the existing URI and stream.
+                        role = await self.api.get("multiroom.group.state")
+                        if type(role) is not int or role not in (0, SERVER):
+                            raise FSError("Pause/Play requires a standalone radio or native group leader")
+                        await self.api.set("play.control", 1 if action == "play" else 2)
+                    else:
+                        renderer = await self._get_renderer()
+                        await getattr(renderer, "async_" + action)()
                 else:
                     if action == "play":
                         status = await self.api.get("play.status")

@@ -1,3 +1,15 @@
+# 2.10.16.21 – Native Pause/Play opt-in
+
+- When Pause-as-stop is disabled, send MA-owned Pause/Play directly through
+  FSAPI on standalone players and native group leaders. The Block may omit
+  Play from UPnP CurrentTransportActions even though it accepts resume.
+- Preserve the active URI, current/next media, stream and group membership.
+  Reject client or unknown roles; leave native sources, Next/Previous, Stop,
+  default Pause-as-stop and the MA queue timeout unchanged.
+- Single-device FLAC24 with an open HTTP connection passed direct FSAPI and
+  raw UPnP pause/resume tests. Group/live audio and the integrated MA path
+  still require hardware acceptance.
+
 # 2.10.16.20 – Publishing account migration
 
 - Publish from `dacodano/musicassistant` to `ghcr.io/dacodano/music-assistant-frontier`.

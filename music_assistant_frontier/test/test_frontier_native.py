@@ -127,6 +127,71 @@ class NativeTests(unittest.IsolatedAsyncioTestCase):
         await FrontierPlayer.stop_for_group(player)
         self.assertEqual(player._stop_locked.await_count, 4)
 
+    async def test_native_pause_resume_keeps_ma_stream(self):
+        media, next_media = object(), object()
+        for role in (0, 2):
+            with self.subTest(role=role):
+                player = SimpleNamespace(
+                    _command_lock=asyncio.Lock(), _ma_media=media, _next_media=next_media,
+                    get_config_value=Mock(return_value=False), _get_renderer=AsyncMock(),
+                    api=SimpleNamespace(get=AsyncMock(return_value=role), set=AsyncMock()),
+                    stop=AsyncMock(), _clear_media=Mock(),
+                )
+                player._transport = lambda action: FrontierPlayer._transport(player, action)
+                await FrontierPlayer.pause(player)
+                await FrontierPlayer.play(player)
+                self.assertEqual([x.args for x in player.api.set.await_args_list],
+                                 [("play.control", 2), ("play.control", 1)])
+                self.assertEqual([x.args for x in player.api.get.await_args_list],
+                                 [("multiroom.group.state",), ("multiroom.group.state",)])
+                self.assertIs(player._ma_media, media)
+                self.assertIs(player._next_media, next_media)
+                player._get_renderer.assert_not_awaited()
+                player.stop.assert_not_awaited()
+                player._clear_media.assert_not_called()
+
+    async def test_native_pause_resume_refuses_client_and_unknown(self):
+        from music_assistant_models.errors import PlayerCommandFailed
+        for role in (1, None, 255, False):
+            with self.subTest(role=role):
+                player = SimpleNamespace(
+                    _command_lock=asyncio.Lock(), _ma_media=object(),
+                    get_config_value=Mock(return_value=False), _get_renderer=AsyncMock(),
+                    api=SimpleNamespace(get=AsyncMock(return_value=role), set=AsyncMock()),
+                )
+                for action in ("pause", "play"):
+                    with self.assertRaises(PlayerCommandFailed):
+                        await FrontierPlayer._transport(player, action)
+                player.api.set.assert_not_awaited()
+                player._get_renderer.assert_not_awaited()
+
+    async def test_pause_resume_preserves_stop_option_and_other_actions(self):
+        renderer = SimpleNamespace(async_play=AsyncMock(), async_next=AsyncMock(),
+                                   async_previous=AsyncMock())
+        player = SimpleNamespace(
+            _command_lock=asyncio.Lock(), _ma_media=object(),
+            get_config_value=Mock(return_value=True), _get_renderer=AsyncMock(return_value=renderer),
+            api=SimpleNamespace(get=AsyncMock(return_value=3), set=AsyncMock()),
+            stop=AsyncMock(),
+        )
+        player._transport = lambda action: FrontierPlayer._transport(player, action)
+        await FrontierPlayer.pause(player)
+        player.stop.assert_awaited_once()
+        await FrontierPlayer.play(player)
+        renderer.async_play.assert_awaited_once()
+        player.get_config_value.return_value = False
+        await FrontierPlayer._transport(player, "next")
+        await FrontierPlayer._transport(player, "previous")
+        renderer.async_next.assert_awaited_once()
+        renderer.async_previous.assert_awaited_once()
+        player.api.set.assert_not_awaited()
+        # Native sources keep their existing direct FSAPI path.
+        player._ma_media = None
+        await FrontierPlayer.pause(player)
+        await FrontierPlayer.play(player)
+        self.assertEqual([x.args for x in player.api.set.await_args_list],
+                         [("play.control", 2), ("play.control", 1)])
+
     def test_metadata(self):
         media=SimpleNamespace(title="A & B",artist="Ärtist",album="Record",image_url="http://example.test/a?x=1&y=2",
                               duration=257,stream_duration=256.25,queue_item_id="song")
