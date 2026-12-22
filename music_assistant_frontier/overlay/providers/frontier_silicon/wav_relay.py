@@ -21,10 +21,6 @@ REPLAY_SECONDS = 60
 # Buffer bytes, not a playback-speed throttle. The renderer pulls at its
 # own pace; only finite memory and HTTP backpressure limit the relay.
 PREFETCH_BYTES = 16 * 1024 * 1024
-# A realtime source cannot burst ahead of audio it has not received yet.
-# Bank a small jitter reserve once, then serve immediately on demand.
-LIVE_START_SECONDS = 3
-LIVE_START_TIMEOUT = 6
 RECONNECT_SECONDS = 25
 CHUNK = 64 * 1024
 
@@ -188,24 +184,6 @@ class WavRelay:
             self.buffer.append(data)
             self.changed.notify_all()
 
-    async def _prime_live(self, start: int, end: int):
-        """One short initial reserve for sender-paced live PCM, not a rate limit."""
-        target = len(self.buffer.header) + self.byte_rate * LIVE_START_SECONDS
-        if not self.live or start != 0 or self.high_water or end + 1 < target:
-            return
-        loop = asyncio.get_running_loop()
-        began = loop.time()
-        async with self.changed:
-            try:
-                await asyncio.wait_for(self.changed.wait_for(
-                    lambda: self.closed or self.done or self.buffer.end >= target
-                ), LIVE_START_TIMEOUT)
-            except TimeoutError:
-                pass  # do not indefinitely delay startup if the source is slow
-        self.logger.debug("Frontier WAV live opening reserve for %s: %.2fs of audio after %.2fs",
-                          self.player_id, (self.buffer.end - len(self.buffer.header)) / (self.byte_rate),
-                          loop.time() - began)
-
     async def _produce(self):
         # HTTP read boundaries are arbitrary; finite PCM may end mid-frame.
         # Do not publish a partial sample frame to the renderer or replay cache.
@@ -360,10 +338,8 @@ class WavRelay:
         last_report_pos = start
         max_data_wait = max_write_wait = 0.0
         try:
-            # Let the renderer see HTTP headers immediately; only live PCM
-            # waits for a one-time reserve before the opening body burst.
+            # Serve available PCM immediately; leave buffering to the renderer.
             await resp.prepare(request)
-            await self._prime_live(start, end)
             while pos <= end and not self.closed:
                 waiting_since = loop.time()
                 async with self.changed:

@@ -78,6 +78,7 @@ class BinaryTests(unittest.TestCase):
 class HttpTests(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
         self.calls = 0
+        self.live_gate = asyncio.Event()
         self.active = 0
         self.max_active = 0
         self.data = bytes(range(251)) * 6325
@@ -99,6 +100,7 @@ class HttpTests(unittest.IsolatedAsyncioTestCase):
         self.manager = WavRelayManager(streams, self.client, logging.getLogger("test"))
 
     async def asyncTearDown(self):
+        self.live_gate.set()
         await self.manager.close()
         await self.client.close()
         await self.runner.cleanup()
@@ -123,6 +125,8 @@ class HttpTests(unittest.IsolatedAsyncioTestCase):
         try:
             for i in range(0, len(payload), 16384):
                 await response.write(payload[i:i+16384])
+                if i == 0 and request.query.get("gate") == "1":
+                    await self.live_gate.wait()
                 await asyncio.sleep(.001)
         except ConnectionError:
             pass
@@ -286,15 +290,21 @@ class HttpTests(unittest.IsolatedAsyncioTestCase):
         await asyncio.wait_for(pending, 1)
         relay.reader = None
 
-    async def test_live_initial_reserve_and_range(self):
+    async def test_live_immediate_pcm_and_range(self):
         relay = self.manager.create("radio", "127.0.0.1",
-                                    self.base + "/single/a.pcm", 44100, None)
+                                    self.base + "/single/a.pcm?gate=1", 44100, None)
         target = 44 + 44100 * 6 * 3
         end = target + 65535
         async with self.client.get(relay.url, headers={"Range": f"bytes=0-{end}"}) as r:
-            header = await asyncio.wait_for(r.content.readexactly(44), 8)
-            self.assertGreaterEqual(relay.buffer.end, target)
-            rest = await asyncio.wait_for(r.read(), 8)
+            try:
+                # The source sends one small chunk, then deliberately waits.
+                # Playback must receive it before the former 3s reserve exists.
+                first = await asyncio.wait_for(r.content.readexactly(44 + 16384), 2)
+                self.assertLess(relay.buffer.end, target)
+                header = first[:44]
+            finally:
+                self.live_gate.set()
+            rest = first[44:] + await asyncio.wait_for(r.read(), 8)
         self.assertEqual(header, wave_header(44100, relay.size))
         self.assertEqual(rest, self.data[:end + 1 - 44])
         async with self.client.get(relay.url, headers={"Range": "bytes=308940-374475"}) as r:
@@ -302,15 +312,21 @@ class HttpTests(unittest.IsolatedAsyncioTestCase):
                              (header + self.data)[308940:374476])
         self.assertEqual(self.calls, 1)
 
-    async def test_live_16_bit_initial_reserve(self):
+    async def test_live_16_bit_immediate_pcm(self):
         relay = self.manager.create("radio", "127.0.0.1",
-                                    self.base + "/single/a.pcm?bits=16", 48000, None, 16)
+                                    self.base + "/single/a.pcm?bits=16&gate=1", 48000, None, 16)
         target = 44 + 48000 * 4 * 3
         end = target + 65535
         async with self.client.get(relay.url, headers={"Range": f"bytes=0-{end}"}) as r:
-            header = await asyncio.wait_for(r.content.readexactly(44), 8)
-            self.assertGreaterEqual(relay.buffer.end, target)
-            rest = await asyncio.wait_for(r.read(), 8)
+            try:
+                # The source sends one small chunk, then deliberately waits.
+                # Playback must receive it before the former 3s reserve exists.
+                first = await asyncio.wait_for(r.content.readexactly(44 + 16384), 2)
+                self.assertLess(relay.buffer.end, target)
+                header = first[:44]
+            finally:
+                self.live_gate.set()
+            rest = first[44:] + await asyncio.wait_for(r.read(), 8)
         self.assertEqual(header, wave_header(48000, relay.size, 16))
         self.assertEqual(rest, self.data[:end + 1 - 44])
         self.assertEqual(self.calls, 1)

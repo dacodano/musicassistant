@@ -1,3 +1,12 @@
+# 2.10.16.25 – No extra live WAV opening reserve
+
+- Deliver live WAV PCM immediately as data becomes available instead of waiting
+  for three seconds of PCM (previously up to six seconds).
+- Keep native hardware synchronization, groups, Pause/Play, finite WAV,
+  relay capacity/replay/reconnect, codecs and upstream MA pacing unchanged.
+- Direct native-group WAV16 synthetic-source test succeeded without the extra
+  reserve; integrated Spotify/Tidal long-term acceptance is still pending.
+
 # 2.10.16.24 – Immediate native Pause/Play status feedback
 
 - After a successful MA-owned native FSAPI Pause/Play command, read the

@@ -1,6 +1,6 @@
 # Native Frontier – separate test app
 
-**Version:** 2.10.16.24. **App:** Music Assistant Frontier (slug
+**Version:** 2.10.16.25. **App:** Music Assistant Frontier (slug
 `music_assistant_covela_frontier`). The earlier stable app is not upgraded.
 Both server instances use the same host ports; stop all other Music Assistant
 server apps before starting this one. Do not copy or restore the older app's
@@ -73,8 +73,9 @@ limit is removed. PCM is supplied on demand up to a depth-scaled unread-data bud
 The only relay limit is memory/socket backpressure; MA's existing single-track
 GAPLESS_BURST (60-second initial burst, then 1.1x) is used for non-realtime
 Frontier WAV music tracks. Other codecs and upstream source pacing remain
-unchanged. Live PCM has its own three-second opening reserve, waiting at most
-six seconds for available data, then is delivered at the producer's pace.
+unchanged. Live PCM is delivered immediately as data becomes available, without
+an additional opening reserve. Existing MA, relay capacity/replay and native
+hardware buffering remain unchanged.
 There is a 25-second reconnect window; missing old Range or arbitrary forward
 seek is refused. DEBUG log lines `Frontier WAV delivery` show queued PCM,
 source read waits, consumer data waits and socket write waits.
