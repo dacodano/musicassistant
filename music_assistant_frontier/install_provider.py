@@ -116,7 +116,66 @@ pacing_replacement = """                elif not queue_item.streamdetails.is_rea
 """
 if original.count(pacing_anchor) != 1:
     raise RuntimeError("Unexpected upstream playback pacing selection; stop build")
-controller.write_text(original.replace(pacing_anchor, pacing_replacement, 1))
+original = original.replace(pacing_anchor, pacing_replacement, 1)
+
+# Frontier continuous FLAC framing: opt-in HTTP close delimiting for
+# confirmed standalone players only. Keep explicit lengths and finite
+# tracks unchanged. Never change the audio payload or pacing.
+http_close_helper = '''def _frontier_close_flac(
+    response: web.StreamResponse, player: Player, output_format: AudioFormat, http_profile: str
+) -> bool:
+    """Use connection-delimited framing for an opted-in standalone Frontier FLAC stream."""
+    role = getattr(getattr(player, "group", None), "role", None)
+    if (
+        player.provider.domain != "frontier_silicon"
+        or type(role) is not int
+        or role != 0
+        or output_format.content_type != ContentType.FLAC
+        or http_profile == "forced_content_length"
+        or response.content_length is not None
+        or "Transfer-Encoding" in response.headers
+        or not player.get_config_value("frontier_flac_http_close", False)
+    ):
+        return False
+
+    # force_close alone does not prevent aiohttp's automatic HTTP/1.1 chunking.
+    # This flag is checked by the wire-level regression test in the pinned image.
+    response._length_check = False
+    response.force_close()
+    response.headers["Connection"] = "close"
+    logging.getLogger(__name__).debug("Frontier standalone FLAC: HTTP close framing enabled")
+    return True
+
+
+'''
+helper_anchor = "def _audio_source_headers("
+if original.count(helper_anchor) != 1:
+    raise RuntimeError("Unexpected upstream audio-source header helper; stop build")
+original = original.replace(helper_anchor, http_close_helper + helper_anchor, 1)
+single_anchor = '\n            elif http_profile == "chunked":\n                resp.enable_chunked_encoding()\n'
+single_replacement = """
+            elif (
+                queue_item.media_type in (MediaType.RADIO, MediaType.AUDIO_SOURCE)
+                and _frontier_close_flac(resp, player, output_format, http_profile)
+            ):
+                pass
+            elif http_profile == "chunked":
+                resp.enable_chunked_encoding()
+"""
+if original.count(single_anchor) != 1:
+    raise RuntimeError("Unexpected upstream single stream HTTP framing; stop build")
+original = original.replace(single_anchor, single_replacement, 1)
+live_anchor = '\n        elif http_profile == "chunked":\n            resp.enable_chunked_encoding()\n'
+live_replacement = """
+        elif _frontier_close_flac(resp, player, output_format, http_profile):
+            pass
+        elif http_profile == "chunked":
+            resp.enable_chunked_encoding()
+"""
+if original.count(live_anchor) != 2:
+    raise RuntimeError("Unexpected upstream live stream HTTP framing; stop build")
+original = original.replace(live_anchor, live_replacement)
+controller.write_text(original)
 py_compile.compile(str(controller), doraise=True)
 
 # Exact Spotify handoff-only hunks from Covela Stable .6

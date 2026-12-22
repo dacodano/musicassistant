@@ -386,6 +386,92 @@ class NativeTests(unittest.IsolatedAsyncioTestCase):
         player.needs_gapless_burst = True
         self.assertTrue(selected())  # preserve MA's existing behavior
 
+    async def test_frontier_close_flac_wire_framing(self):
+        from aiohttp import web
+        from music_assistant_models.enums import ContentType
+        from music_assistant.controllers.streams.controller import _frontier_close_flac
+
+        for domain, role, codec, enabled, profile, length, expected in (
+            ("frontier_silicon", 0, "flac", True, "default", None, True),
+            ("frontier_silicon", 0, "flac", True, "chunked", None, True),
+            ("frontier_silicon", 0, "flac", False, "default", None, False),
+            ("frontier_silicon", 2, "flac", True, "default", None, False),
+            ("frontier_silicon", 1, "flac", True, "default", None, False),
+            ("frontier_silicon", None, "flac", True, "default", None, False),
+            ("dlna", 0, "flac", True, "default", None, False),
+            ("frontier_silicon", 0, "mp3", True, "default", None, False),
+            ("frontier_silicon", 0, "wav", True, "default", None, False),
+            ("frontier_silicon", 0, "pcm", True, "default", None, False),
+            ("frontier_silicon", 0, "flac", True, "forced_content_length", 6, False),
+            ("frontier_silicon", 0, "flac", True, "default", 6, False),
+        ):
+            with self.subTest(domain=domain, role=role, codec=codec, enabled=enabled,
+                              profile=profile, length=length):
+                player = SimpleNamespace(
+                    provider=SimpleNamespace(domain=domain),
+                    group=SimpleNamespace(role=role),
+                    get_config_value=lambda key, default: enabled
+                    if key == "frontier_flac_http_close" else default,
+                )
+                fmt = SimpleNamespace(content_type=ContentType.try_parse(codec))
+                applied = []
+                async def handler(request):
+                    resp = web.StreamResponse(headers={"Content-Type": "audio/" + codec,
+                                                       "Connection": "keep-alive"})
+                    if length is not None:
+                        resp.content_length = length
+                    selected = _frontier_close_flac(resp, player, fmt, profile)
+                    applied.append(selected)
+                    if not selected and profile == "chunked":
+                        resp.enable_chunked_encoding()
+                    await resp.prepare(request)
+                    await resp.write(b"abc")
+                    await resp.write(b"def")
+                    await resp.write_eof()
+                    return resp
+
+                app = web.Application()
+                app.router.add_get("/", handler)
+                runner = web.AppRunner(app)
+                await runner.setup()
+                try:
+                    site = web.TCPSite(runner, "127.0.0.1", 0)
+                    await site.start()
+                    reader, writer = await asyncio.open_connection(*runner.addresses[0])
+                    try:
+                        writer.write(b"GET / HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n")
+                        await writer.drain()
+                        wire = await asyncio.wait_for(reader.read(), 5)
+                    finally:
+                        writer.close()
+                        await writer.wait_closed()
+                    headers, body = wire.split(b"\r\n\r\n", 1)
+                    self.assertEqual(applied, [expected])
+                    if length is not None:
+                        self.assertIn(b"content-length: 6", headers.lower())
+                        self.assertEqual(body, b"abcdef")
+                    elif expected:
+                        self.assertIn(b"connection: close", headers.lower())
+                        self.assertNotIn(b"transfer-encoding:", headers.lower())
+                        self.assertNotIn(b"content-length:", headers.lower())
+                        self.assertEqual(body, b"abcdef")
+                    else:
+                        self.assertIn(b"transfer-encoding: chunked", headers.lower())
+                        self.assertEqual(body, b"3\r\nabc\r\n3\r\ndef\r\n0\r\n\r\n")
+                finally:
+                    await runner.cleanup()
+
+    def test_frontier_close_flac_wiring(self):
+        import inspect
+        from music_assistant.controllers.streams.controller import StreamsController
+        for method in (StreamsController.serve_queue_flow_stream,
+                       StreamsController._prepare_audio_source_stream):
+            self.assertIn("_frontier_close_flac(resp, player, output_format, http_profile)",
+                          inspect.getsource(method))
+        single = inspect.getsource(StreamsController.serve_queue_item_stream)
+        self.assertIn("queue_item.media_type in (MediaType.RADIO, MediaType.AUDIO_SOURCE)\n"
+                      "                and _frontier_close_flac", single)
+
     def test_actual_ma_api(self):
         from music_assistant_models.enums import MediaType, PlayerFeature
         from music_assistant_models.config_entries import ConfigEntry

@@ -102,6 +102,11 @@ class FrontierPlayer(Player):
                         options=[ConfigValueOption(value="auto", title="Automatisch (nach Quelle)"),
                                  *[ConfigValueOption(value=codec, title=("FLAC (Gruppe: WAV)" if codec == "flac" else codec.upper())) for codec in FIXED_CODECS]],
                         advanced=False),
+            ConfigEntry(key="frontier_flac_http_close", type=ConfigEntryType.BOOLEAN,
+                        default_value=False, label="Frontier: FLAC HTTP Close (experimentell)",
+                        description="Nur kontinuierliche FLAC-Streams an Einzelgeräte ohne HTTP Chunked Encoding. "
+                                    "Gruppen, MP3, WAV und PCM bleiben unverändert. Wirkt ab dem nächsten Streamstart.",
+                        advanced=True),
             ConfigEntry(key="replace_pause_with_stop", type=ConfigEntryType.BOOLEAN,
                         default_value=True, label="Pause durch Stopp ersetzen", advanced=True),
         ]

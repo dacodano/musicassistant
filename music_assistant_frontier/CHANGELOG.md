@@ -1,3 +1,13 @@
+# 2.10.16.22 – Experimental standalone FLAC HTTP close
+
+- Opt-in per physical player: continuous FLAC uses HTTP connection-close
+  framing without chunked encoding. Only confirmed standalone Frontier
+  devices; explicit Content-Length, finite tracks, group WAV/PCM, MP3,
+  audio pacing, buffering, metadata and source handoff stay unchanged.
+- Raw VR-120 tests showed sub-second audible transitions with close framing
+  for both FLAC16 and FLAC24; the integrated MA path needs hardware testing.
+- Defaults off; disable the option to restore .21 behavior on the next stream.
+
 # 2.10.16.21 – Native Pause/Play opt-in
 
 - When Pause-as-stop is disabled, send MA-owned Pause/Play directly through
