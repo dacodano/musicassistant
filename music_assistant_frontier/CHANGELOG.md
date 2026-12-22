@@ -1,3 +1,12 @@
+# 2.10.16.24 – Immediate native Pause/Play status feedback
+
+- After a successful MA-owned native FSAPI Pause/Play command, read the
+  actual transport state with a bounded confirmation window and publish it.
+- Re-anchor the existing elapsed-time clock on confirmed transitions; normal
+  DMR polling remains authoritative for position and media identity.
+- No changes to HTTP hybrid framing, source sessions, codecs, audio, group
+  membership, or the regular 10-second polling interval.
+
 # 2.10.16.23 – Experimental standalone FLAC hybrid resume
 
 - Keep opt-in close framing for the initial live/flow FLAC GET. Before native

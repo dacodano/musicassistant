@@ -136,6 +136,7 @@ class NativeTests(unittest.IsolatedAsyncioTestCase):
                     get_config_value=Mock(return_value=False), _get_renderer=AsyncMock(),
                     api=SimpleNamespace(get=AsyncMock(return_value=role), set=AsyncMock()),
                     stop=AsyncMock(), _clear_media=Mock(),
+                    _refresh_transport_status=AsyncMock(),
                 )
                 player._transport = lambda action: FrontierPlayer._transport(player, action)
                 await FrontierPlayer.pause(player)
@@ -149,6 +150,49 @@ class NativeTests(unittest.IsolatedAsyncioTestCase):
                 player._get_renderer.assert_not_awaited()
                 player.stop.assert_not_awaited()
                 player._clear_media.assert_not_called()
+                self.assertEqual([x.args for x in player._refresh_transport_status.await_args_list],
+                                 [("pause",), ("play",)])
+
+    async def test_fast_transport_status_confirmed_and_clock_continuous(self):
+        import time
+        from music_assistant_models.enums import PlaybackState
+        player = SimpleNamespace(
+            _optional=AsyncMock(side_effect=[2, 3, 1, 2]),
+            _attr_playback_state=PlaybackState.PLAYING,
+            _attr_elapsed_time=12.0, _attr_elapsed_time_last_updated=time.time() - 2,
+            update_state=Mock(), logger=Mock(),
+        )
+        media = player._ma_media = object()
+        await FrontierPlayer._refresh_transport_status(player, "pause")
+        self.assertEqual(player._attr_playback_state, PlaybackState.PAUSED)
+        self.assertGreaterEqual(player._attr_elapsed_time, 14)
+        parked = player._attr_elapsed_time
+        player.update_state.assert_called_once()
+        await FrontierPlayer._refresh_transport_status(player, "play")
+        self.assertEqual(player._attr_playback_state, PlaybackState.PLAYING)
+        self.assertEqual(player._attr_elapsed_time, parked)
+        self.assertEqual(player.update_state.call_count, 2)
+        self.assertIs(player._ma_media, media)
+
+    async def test_fast_transport_status_no_unconfirmed_update(self):
+        from music_assistant_models.enums import PlaybackState
+        player = SimpleNamespace(
+            _optional=AsyncMock(side_effect=[None, 2, 2]),
+            _attr_playback_state=PlaybackState.PLAYING,
+            _attr_elapsed_time=7, _attr_elapsed_time_last_updated=123,
+            update_state=Mock(), logger=Mock(),
+        )
+        await FrontierPlayer._refresh_transport_status(player, "pause")
+        self.assertEqual(player._attr_playback_state, PlaybackState.PLAYING)
+        self.assertEqual(player._attr_elapsed_time, 7)
+        self.assertEqual(player._attr_elapsed_time_last_updated, 123)
+        player.update_state.assert_not_called()
+        player._optional = AsyncMock(side_effect=TimeoutError)
+        await FrontierPlayer._refresh_transport_status(player, "pause")
+        player.update_state.assert_not_called()
+        player._optional = AsyncMock(return_value=2)
+        await FrontierPlayer._refresh_transport_status(player, "play")
+        player.update_state.assert_not_called()
 
     async def test_native_pause_resume_refuses_client_and_unknown(self):
         from music_assistant_models.errors import PlayerCommandFailed
@@ -475,6 +519,7 @@ class NativeTests(unittest.IsolatedAsyncioTestCase):
                     _command_lock=asyncio.Lock(), _ma_media=SimpleNamespace(uri="http://ma" + current),
                     _frontier_flac_close_path=path, _frontier_flac_resume_path=None,
                     _optional=AsyncMock(return_value=status),
+                    _refresh_transport_status=AsyncMock(),
                     get_config_value=lambda key, default: enabled
                     if key == "frontier_flac_http_close" else False,
                     api=SimpleNamespace(get=AsyncMock(return_value=role), set=AsyncMock()),
@@ -487,6 +532,7 @@ class NativeTests(unittest.IsolatedAsyncioTestCase):
                 player.api.set.side_effect = set_
                 await FrontierPlayer._transport(player, "play")
                 player.api.set.assert_awaited_once()
+                player._refresh_transport_status.assert_awaited_once_with("play")
 
         player.provider = SimpleNamespace(wav_relays=SimpleNamespace(discard_player=Mock()))
         player.player_id = "test"

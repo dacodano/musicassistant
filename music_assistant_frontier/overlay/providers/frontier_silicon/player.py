@@ -648,6 +648,7 @@ class FrontierPlayer(Player):
                             self._frontier_flac_resume_path = close_path
                             self.logger.debug("Frontier FLAC: chunked resume armed for %s", close_path)
                         await self.api.set("play.control", 1 if action == "play" else 2)
+                        await self._refresh_transport_status(action)
                     else:
                         renderer = await self._get_renderer()
                         await getattr(renderer, "async_" + action)()
@@ -659,6 +660,38 @@ class FrontierPlayer(Player):
                     await self.api.set("play.control", {"play": 1, "pause": 2, "next": 3, "previous": 4}[action])
             except (FSError, UpnpError, TimeoutError) as err:
                 raise PlayerCommandFailed(f"Frontier control: {err}") from None
+
+    async def _refresh_transport_status(self, action):
+        """Publish a confirmed native MA Pause/Play without waiting for the regular poll."""
+        expected = 3 if action == "pause" else 2
+        target = PlaybackState.PAUSED if action == "pause" else PlaybackState.PLAYING
+        try:
+            # The command already succeeded; a failed/slow status read must not
+            # turn it into a failure or keep the command lock for a full poll interval.
+            async with asyncio.timeout(1.0):
+                for attempt in range(3):
+                    if await self._optional("play.status") == expected:
+                        # Keep the existing player clock continuous. Normal DMR polling
+                        # remains authoritative for actual positions and media identity.
+                        if self._attr_playback_state != target:
+                            now = time.time()
+                            if self._attr_elapsed_time is not None:
+                                if (
+                                    self._attr_playback_state == PlaybackState.PLAYING
+                                    and self._attr_elapsed_time_last_updated is not None
+                                ):
+                                    self._attr_elapsed_time += max(
+                                        0.0, now - self._attr_elapsed_time_last_updated
+                                    )
+                                self._attr_elapsed_time_last_updated = now
+                            self._attr_playback_state = target
+                            self.update_state()
+                        return
+                    if attempt < 2:
+                        await asyncio.sleep(.1)
+        except (FSError, TimeoutError):
+            pass
+        self.logger.debug("Frontier %s status not yet confirmed; regular poll will update", action)
 
     @staticmethod
     async def _stop_dmr(renderer):

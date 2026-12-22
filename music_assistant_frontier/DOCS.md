@@ -1,6 +1,6 @@
 # Native Frontier – separate test app
 
-**Version:** 2.10.16.23. **App:** Music Assistant Frontier (slug
+**Version:** 2.10.16.24. **App:** Music Assistant Frontier (slug
 `music_assistant_covela_frontier`). The earlier stable app is not upgraded.
 Both server instances use the same host ports; stop all other Music Assistant
 server apps before starting this one. Do not copy or restore the older app's
@@ -159,3 +159,9 @@ setting and reopen the stream to restore the previous behavior.
 
 The original MA source and queue resume semantics are retained; actual resume
 position and Spotify Connect handoffs need integrated hardware acceptance.
+
+## Native Pause/Play status feedback (.24)
+
+After a native MA-owned FSAPI Pause/Play command, the provider briefly reads
+play.status and publishes only a confirmed change immediately. The normal
+10-second polling interval and DMR position reads remain unchanged.
