@@ -52,7 +52,7 @@ class BinaryTests(unittest.TestCase):
             with wave.open(io.BytesIO(header)) as w:
                 self.assertEqual((w.getframerate(), w.getsampwidth(), w.getnchannels(),
                                   w.getnframes()), (rate, 2, 2, rate * 25))
-            self.assertEqual(wave_size(rate, None, 16), 44 + 14400 * rate * 4)
+            self.assertEqual(wave_size(rate, None, 16), 44 + 7200 * rate * 4)
             self.assertEqual(wave_size(rate, None, 24), 44 + 3600 * rate * 6)
 
     def test_ranges(self):
@@ -331,6 +331,114 @@ class HttpTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(header, wave_header(48000, relay.size, 16))
         self.assertEqual(rest, self.data[:end + 1 - 44])
         self.assertEqual(self.calls, 1)
+
+    async def test_group_live_rollover(self):
+        # Accelerated segments: verify one HTTP source, virtual WAV headers,
+        # exact PCM continuity, replay, and bounded URI count.
+        from unittest.mock import patch
+        globals_ = WavRelayManager.create.__globals__
+        with patch.dict(globals_, {"GROUP_LIVE_SECONDS": 1}):
+            relay = self.manager.create("radio", "127.0.0.1",
+                                        self.base + "/single/a.pcm?bits=16", 48000, None, 16)
+        relay.prefetch_bytes = 2 * 65536
+        n = relay.segment_bytes
+        header = wave_header(48000, 44 + n, 16)
+        async with self.client.head(relay.url) as r:
+            self.assertEqual(int(r.headers["Content-Length"]), 44+n)
+        self.assertEqual(self.calls, 0)
+        async with self.client.get(relay.url, headers={"Range":"bytes=0-65535"}) as r:
+            a = await r.read()
+        # Early GET of next URI cannot steal the current reader.
+        b_url = relay.prepare_next_segment()
+        self.assertIsNotNone(b_url)
+        relay.next_segment_staged = True
+        async with self.client.head(b_url) as r:
+            self.assertEqual(r.status, 200)
+        async with self.client.get(b_url) as r:
+            self.assertEqual(r.status, 416)
+        async with self.client.get(relay.url, headers={"Range":"bytes=65536-"}) as r:
+            a += await r.read()
+        self.assertEqual(a, header + self.data[:n])
+        async with self.client.get(b_url) as r:
+            b = await asyncio.wait_for(r.read(), 5)
+        self.assertTrue(relay.confirm_segment(b_url))
+        self.assertEqual(b, header + self.data[n:2*n])
+        # Relative ranges must map to the second segment, not restart source.
+        async with self.client.get(b_url, headers={"Range":"bytes=100-199"}) as r:
+            self.assertEqual(await r.read(), b[100:200])
+        c_url = relay.prepare_next_segment()
+        self.assertIsNotNone(c_url)
+        relay.next_segment_staged = True
+        async with self.client.get(c_url) as r:
+            c = await asyncio.wait_for(r.read(), 5)
+        self.assertTrue(relay.confirm_segment(c_url))
+        self.assertEqual(c, header + self.data[2*n:3*n])
+        self.assertEqual(self.calls, 1)
+        self.assertEqual(self.max_active, 1)
+        self.assertTrue(relay.rolling)
+        self.assertEqual(relay.high_water, 44+3*n)
+        self.assertEqual(len(relay.segment_routes), 2)
+        self.assertNotIn(b_url, relay.segment_routes)
+        self.assertLessEqual(relay.buffer.end - relay.buffer.start, relay.buffer.capacity)
+        self.manager.discard(c_url)
+        self.assertEqual(len(self.routes), 0)
+
+    async def test_group_live_header_two_hours(self):
+        for rate in (44100, 48000):
+            relay = self.manager.create("radio", "127.0.0.1",
+                                        self.base + "/single/a.pcm?bits=16", rate, None, 16)
+            self.assertEqual(relay.size, 44+2*3600*rate*4)
+            self.assertEqual(struct.unpack_from("<I", relay.buffer.header, 40)[0], relay.size-44)
+            self.assertIsNone(relay.prepare_next_segment())
+            self.manager.discard(relay.url)
+        self.assertEqual(self.calls, 0)
+
+    async def test_group_live_renewal_only_near_limit_and_queue_priority(self):
+        relay = self.manager.create("radio", "127.0.0.1",
+                                    self.base + "/single/a.pcm?bits=16", 48000, None, 16)
+        # No stage at start or during an ordinary track transition.
+        relay.high_water = 44 + relay.byte_rate * 300
+        self.assertIsNone(relay.prepare_next_segment())
+        relay.producer = asyncio.create_task(asyncio.sleep(60))
+        self.assertIsNone(relay.prepare_next_segment())
+        relay.high_water = relay.size - relay.byte_rate * 60
+        next_url = relay.prepare_next_segment()
+        self.assertIsNotNone(next_url)
+        relay.next_segment_staged = True
+        self.assertFalse(relay.renewal_pending())
+        self.assertIs(self.manager.get(next_url), relay)
+        relay.yield_to_queue()
+        self.assertEqual(relay.ordinary_next_boundary, relay.size)
+        self.assertIsNone(self.manager.get(next_url))
+        self.assertIsNone(relay.prepare_next_segment())
+        async with self.client.head(next_url) as response:
+            self.assertEqual(response.status, 404)
+        self.assertFalse(relay.renewal_pending())
+        self.assertEqual(self.calls, 0)
+        self.manager.discard(relay.url)
+
+    async def test_queue_priority_ends_old_pcm_at_current_boundary(self):
+        from unittest.mock import patch
+        with patch.dict(WavRelayManager.create.__globals__, {"GROUP_LIVE_SECONDS": 1}):
+            relay = self.manager.create("radio", "127.0.0.1",
+                                        self.base + "/single/a.pcm?bits=16", 48000, None, 16)
+        relay.prefetch_bytes = 65536
+        async with self.client.get(relay.url, headers={"Range":"bytes=0-65535"}) as r:
+            first = await r.read()
+        b_url = relay.prepare_next_segment()
+        self.assertIsNotNone(b_url)
+        relay.next_segment_staged = True
+        relay.yield_to_queue()
+        async with self.client.get(relay.url, headers={"Range":"bytes=65536-"}) as r:
+            rest = await asyncio.wait_for(r.read(), 5)
+        await asyncio.wait_for(relay.producer, 5)
+        self.assertEqual(first + rest, relay.buffer.header + self.data[:relay.segment_bytes])
+        self.assertLessEqual(relay.buffer.end, relay.size)
+        self.assertTrue(relay.done)
+        self.assertFalse(relay.failed)
+        self.assertEqual(self.calls, 1)
+        async with self.client.get(b_url) as r:
+            self.assertEqual(r.status, 404)
 
     async def test_wrong_ip_forbidden(self):
         relay = self.new("192.168.7.40")

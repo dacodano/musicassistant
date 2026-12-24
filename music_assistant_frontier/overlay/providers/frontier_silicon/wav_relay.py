@@ -17,7 +17,8 @@ from aiohttp import ClientError, ClientTimeout, web
 
 MIME = "audio/x-wav"
 LIVE_SECONDS = 3600  # unchanged standalone WAV24 declaration
-GROUP_LIVE_SECONDS = 14400  # finite declaration for group WAV16; no rollover
+GROUP_LIVE_SECONDS = 2 * 3600
+RENEW_LEAD_SECONDS = 120
 REPLAY_SECONDS = 60
 # Buffer bytes, not a playback-speed throttle. The renderer pulls at its
 # own pace; only finite memory and HTTP backpressure limit the relay.
@@ -118,7 +119,9 @@ class WavRelay:
         self.rate = rate
         self.live = duration is None
         self.bits = bits
+        self.rolling = self.live and bits == 16
         self.size = wave_size(rate, duration, bits)
+        self.segment_bytes = self.size - 44
         self.frame_bytes = 2 * (bits // 8)
         self.byte_rate = rate * self.frame_bytes
         # Keep approximately the same audio-duration budget when switching
@@ -142,12 +145,90 @@ class WavRelay:
         self.max_source_wait = 0.0
         self.unregister = manager.streams.register_dynamic_route(self.path, self.serve)
         self.logger = manager.logger
+        self.segment_index = 0
+        self.highest_get_segment = 0
+        self.next_segment_url = None
+        self.next_segment_staged = False
+        self.next_stage_attempt_at = 0.0
+        self.ordinary_next_boundary = None
+        self.boundary_sent_at = None
+        self.segment_routes = {}  # url -> (segment index, unregister)
+        self.segment_routes[self.url] = (0, self.unregister)
+
+    def confirm_segment(self, url):
+        """Keep one upstream and bounded route count as the hardware changes URI."""
+        if not self.rolling or url not in self.segment_routes:
+            return False
+        index = self.segment_routes[url][0]
+        if index < self.segment_index or index > self.highest_get_segment:
+            return False
+        if index > self.segment_index:
+            self.segment_index = index
+            self.boundary_sent_at = None
+            self.next_segment_url = None
+            self.next_segment_staged = False
+            self.next_stage_attempt_at = 0.0
+            for old_url, (old_index, unregister) in list(self.segment_routes.items()):
+                if old_index < index and old_url != self.url:
+                    unregister()
+                    del self.segment_routes[old_url]
+            self.logger.info("Frontier live WAV segment %d confirmed for %s", index, self.player_id)
+        return True
+
+    def prepare_next_segment(self):
+        """Allocate one future URI only near the current byte limit; HEAD is inert."""
+        if (not self.rolling or self.closed or self.done or self.failed
+                or self.next_segment_staged or self.ordinary_next_boundary is not None):
+            return None
+        if self.highest_get_segment != self.segment_index:
+            return None
+        boundary = 44 + (self.segment_index + 1) * self.segment_bytes
+        if self.high_water < boundary - self.byte_rate * RENEW_LEAD_SECONDS:
+            return None
+        if self.producer is None or self.high_water < 44:
+            return None
+        now = asyncio.get_running_loop().time()
+        if now < self.next_stage_attempt_at:
+            return None
+        self.next_stage_attempt_at = now + 20
+        if self.next_segment_url is None:
+            index = self.segment_index + 1
+            path = "/frontier-wav/" + uuid4().hex + ".wav"
+            url = self.manager.streams.base_url + path
+            async def handle(request):
+                return await self.serve(request, segment=index)
+            self.segment_routes[url] = (index, self.manager.streams.register_dynamic_route(path, handle))
+            self.next_segment_url = url
+        return self.next_segment_url
+
+    def yield_to_queue(self):
+        """A successfully staged MA queue item always owns the next-URI slot."""
+        if not self.rolling:
+            return
+        index = self.highest_get_segment
+        self.ordinary_next_boundary = 44 + (index + 1) * self.segment_bytes
+        if self.next_segment_url is not None:
+            pending = self.segment_routes.get(self.next_segment_url)
+            if pending and pending[0] > index:
+                self.segment_routes.pop(self.next_segment_url)
+                pending[1]()
+                self.next_segment_url = None
+                self.next_segment_staged = False
+
+    def renewal_pending(self):
+        """Only tolerate a brief STOPPED report at an actually delivered boundary."""
+        return (self.next_segment_staged and self.ordinary_next_boundary is None
+                and self.boundary_sent_at is not None
+                and not self.closed and not self.failed
+                and asyncio.get_running_loop().time() - self.boundary_sent_at < RECONNECT_SECONDS)
 
     def close(self):
         if self.closed:
             return
         self.closed = True
-        self.unregister()
+        for _, unregister in self.segment_routes.values():
+            unregister()
+        self.segment_routes.clear()
         if self.expiry:
             self.expiry.cancel()
             self.expiry = None
@@ -214,7 +295,9 @@ class WavRelay:
                     if depth is not None and int(depth.group(1)) != self.bits:
                         raise ValueError("MA PCM depth does not match Frontier WAV header")
                     while not self.closed:
-                        if self.buffer.end < self.size:
+                        if self.ordinary_next_boundary is not None and self.buffer.end >= self.ordinary_next_boundary:
+                            break
+                        if self.rolling or self.buffer.end < self.size:
                             await self._wait_for_room()
                         if self.closed:
                             break
@@ -225,12 +308,20 @@ class WavRelay:
                         if not data:
                             break
                         source_bytes += len(data)
-                        if not self.live:
+                        if not self.live or self.rolling:
                             data = tail + data
                             aligned = len(data) // self.frame_bytes * self.frame_bytes
                             tail, data = data[aligned:], data[:aligned]
                             if not data:
                                 continue
+                        if self.rolling:
+                            if self.ordinary_next_boundary is not None:
+                                remaining = self.ordinary_next_boundary - self.buffer.end
+                                if remaining <= 0:
+                                    break
+                                data = data[:remaining]
+                            await self._append(data)
+                            continue
                         remaining = self.size - self.buffer.end
                         if remaining <= 0:
                             self.logger.warning("Frontier WAV exceeded its declared duration for %s", self.player_id)
@@ -291,19 +382,27 @@ class WavRelay:
                 self.done = True
                 self.changed.notify_all()
 
-    async def serve(self, request: web.Request):
+    async def serve(self, request: web.Request, segment: int = 0):
         if self.closed:
             raise web.HTTPNotFound()
         if request.remote != self.ip:
             raise web.HTTPForbidden()
         if request.method not in ("GET", "HEAD"):
             raise web.HTTPMethodNotAllowed(request.method, ["GET", "HEAD"])
+        base = segment * self.segment_bytes
         try:
             status, start, end = byte_range(request.headers.get("Range"), self.size)
+            # Later headers are virtual; there is one absolute PCM address space.
+            data_start = base + max(44, start) if segment else start
             if request.method == "GET" and (
-                not self.buffer.available(start)
-                or start > self.buffer.end
-                or (self.done and start >= self.buffer.end)
+                (self.rolling and (
+                    segment < self.highest_get_segment
+                    or (self.ordinary_next_boundary is not None and base + 44 >= self.ordinary_next_boundary)
+                    or (segment > self.highest_get_segment and self.high_water < base + 44)
+                ))
+                or not self.buffer.available(data_start)
+                or data_start > self.buffer.end
+                or (self.done and data_start >= self.buffer.end)
             ):
                 raise ValueError("Range unavailable in replay window")
         except ValueError:
@@ -323,7 +422,8 @@ class WavRelay:
             self.expiry = None
         prior = self.reader
         self.reader = current
-        self.cursor = start
+        self.cursor = base + start if not segment else base + max(44, start)
+        self.highest_get_segment = max(self.highest_get_segment, segment)
         # The newest GET supersedes a stranded previous socket, not the PCM source.
         if prior and prior is not current:
             prior.cancel()
@@ -344,10 +444,12 @@ class WavRelay:
             while pos <= end and not self.closed:
                 waiting_since = loop.time()
                 async with self.changed:
-                    await self.changed.wait_for(lambda: self.closed or self.done or pos < self.buffer.end)
+                    await self.changed.wait_for(lambda: self.closed or self.done or pos < 44 or base + pos < self.buffer.end)
                     if self.closed:
                         break
-                    data = self.buffer.read(pos, min(CHUNK, end - pos + 1))
+                    limit = min(CHUNK, end - pos + 1)
+                    data = (self.buffer.header[pos:pos + limit] if pos < 44
+                            else self.buffer.read(base + pos, limit))
                 max_data_wait = max(max_data_wait, loop.time() - waiting_since)
                 if not data:
                     break
@@ -357,15 +459,18 @@ class WavRelay:
                 pos += len(data)
                 async with self.changed:
                     if self.reader is current:
-                        self.cursor = pos
-                        self.high_water = max(self.high_water, pos)
+                        self.cursor = base + max(44, pos) if segment else pos
+                        self.high_water = max(self.high_water, base + pos)
+                        if (self.rolling and self.next_segment_staged and pos == self.size
+                                and segment == self.segment_index and self.boundary_sent_at is None):
+                            self.boundary_sent_at = loop.time()
                         self.changed.notify_all()
                 if loop.time() >= report_at:
                     self.logger.debug(
                         "Frontier WAV delivery %s: offset=%d delivered=%d queued_audio=%.2fs "
                         "source_read_max=%.3fs wait_pcm_max=%.3fs write_max=%.3fs",
                         self.player_id, pos, pos - last_report_pos,
-                        max(0, self.buffer.end - pos) / (self.byte_rate),
+                        max(0, self.buffer.end - base - pos) / (self.byte_rate),
                         self.max_source_wait, max_data_wait, max_write_wait,
                     )
                     report_at = loop.time() + 15
@@ -414,10 +519,13 @@ class WavRelayManager:
         return relay
 
     def get(self, url):
-        return self.sessions.get(url)
+        if url in self.sessions:
+            return self.sessions[url]
+        return next((relay for relay in self.sessions.values() if url in relay.segment_routes), None)
 
     def discard(self, url):
-        if relay := self.sessions.pop(url, None):
+        if relay := self.get(url):
+            self.sessions.pop(relay.url, None)
             relay.close()
 
     def discard_player(self, player_id):

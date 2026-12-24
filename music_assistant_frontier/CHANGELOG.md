@@ -1,3 +1,11 @@
+# 2.10.16.29 – Experimental two-hour live group WAV renewal
+
+- Restore the tested two-hour group WAV16 declaration.
+- Prepare the next native transport URI only within the last 120 seconds of delivered PCM; keep a single upstream source and bounded existing relay buffers.
+- Ordinary MA title enqueue always takes priority; it supersedes any future renewal URI. Keep MA queue identity and continuous elapsed time on transport-only renewal.
+- A brief native STOPPED report at a confirmed delivered rollover boundary is tolerated for up to the existing reconnect window. No hardware sync, codec, finite WAV or standalone changes.
+- Short accelerated HTTP and command-routing regressions are tested; real group/MA Tidal, Spotify and two-hour rollover acceptance remain pending.
+
 # 2.10.16.28 – Four-hour group live WAV declaration
 
 - Increase only the group live WAV16 declaration from two to four hours, following successful two-hour playback reported on .27.

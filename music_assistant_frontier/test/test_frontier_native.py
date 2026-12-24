@@ -236,6 +236,98 @@ class NativeTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual([x.args for x in player.api.set.await_args_list],
                          [("play.control", 2), ("play.control", 1)])
 
+    async def test_group_live_renewal_respects_ma_enqueue(self):
+        from dataclasses import dataclass
+        from async_upnp_client.profiles.dlna import TransportState
+        from music_assistant_models.enums import PlaybackState
+
+        @dataclass
+        class Media:
+            uri: str
+            title: str
+            queue_item_id: str
+
+        base = "http://ma.test:8097"
+        a, b, c, d = [base + "/frontier-wav/" + x + ".wav" for x in "abcd"]
+        media = Media(a, "MA flow", "flow")
+        incoming = Media("provider://track", "Next song", "song")
+        relay = SimpleNamespace(
+            rolling=True, confirm_segment=Mock(return_value=True),
+            prepare_next_segment=Mock(return_value=None), next_segment_staged=False,
+            renewal_pending=Mock(return_value=False), yield_to_queue=Mock(),
+            segment_index=0, segment_bytes=1382400000, byte_rate=192000,
+        )
+        finite = SimpleNamespace(live=False, rolling=False)
+        renderer = SimpleNamespace(
+            async_update=AsyncMock(), current_track_uri=a,
+            transport_state=TransportState.PLAYING, media_position=10,
+            media_position_updated_at=None, async_set_next_transport_uri=AsyncMock(),
+        )
+        p = SimpleNamespace(
+            _get_renderer=AsyncMock(return_value=renderer), _ma_media=media,
+            _next_media=None, _clear_media=Mock(), mass=SimpleNamespace(
+                streams=SimpleNamespace(base_url=base)),
+            provider=SimpleNamespace(wav_relays=SimpleNamespace(
+                get=Mock(side_effect=lambda url: relay if url in (a, b, d) else finite),
+                discard=Mock())),
+            group=GroupState(2, "group", attached=1), radio_name="group",
+            logger=Mock(), _transport_metadata=Mock(return_value="metadata"),
+            _command_lock=asyncio.Lock(), _resolve_url=AsyncMock(return_value=(c, "wav")),
+            _is_live=Mock(return_value=False),
+        )
+        # Normal playback and queue identity are untouched before the renewal window.
+        self.assertTrue(await FrontierPlayer._poll_ma(p))
+        renderer.async_set_next_transport_uri.assert_not_awaited()
+        self.assertEqual(p._attr_elapsed_time, 10)
+        self.assertIs(p._attr_current_media, media)
+        # Near the limit, prepare only the next *transport* URI.
+        renderer.media_position = 7140
+        relay.prepare_next_segment.return_value = b
+        self.assertTrue(await FrontierPlayer._poll_ma(p))
+        renderer.async_set_next_transport_uri.assert_awaited_once_with(b, "MA flow", "metadata")
+        self.assertTrue(relay.next_segment_staged)
+        self.assertIsNone(p._next_media)
+        # A temporary native STOPPED at the actual boundary must not clear the MA queue.
+        relay.renewal_pending.return_value = True
+        renderer.transport_state = TransportState.STOPPED
+        renderer.media_position = 0
+        self.assertTrue(await FrontierPlayer._poll_ma(p))
+        self.assertEqual(p._attr_playback_state, PlaybackState.PLAYING)
+        self.assertEqual(p._attr_elapsed_time, 7140)
+        p._clear_media.assert_not_called()
+        # A new segment keeps the logical queue item and continuous elapsed clock.
+        renderer.current_track_uri = b
+        renderer.transport_state = TransportState.PLAYING
+        renderer.media_position = 3
+        relay.segment_index = 1
+        relay.next_segment_staged = False
+        relay.renewal_pending.return_value = False
+        relay.prepare_next_segment.return_value = None
+        self.assertTrue(await FrontierPlayer._poll_ma(p))
+        self.assertEqual(p._attr_elapsed_time, 7203)
+        self.assertIs(p._attr_current_media, media)
+        # Approaching the next boundary can stage a further transport renewal.
+        relay.prepare_next_segment.return_value = d
+        await FrontierPlayer._poll_ma(p)
+        renderer.async_set_next_transport_uri.assert_awaited_with(d, "MA flow", "metadata")
+        # A new MA finite item takes the SetNext slot even if renewal is staged.
+        await FrontierPlayer.enqueue_next_media(p, incoming)
+        renderer.async_set_next_transport_uri.assert_awaited_with(c, "Next song", "metadata")
+        relay.yield_to_queue.assert_called_once()
+        self.assertEqual(p._next_media.uri, c)
+        relay.prepare_next_segment.reset_mock()
+        renderer.transport_state = TransportState.PLAYING
+        await FrontierPlayer._poll_ma(p)
+        relay.prepare_next_segment.assert_not_called()
+        # The real next title replaces the previous relay and gets its own clock.
+        renderer.current_track_uri = c
+        renderer.media_position = 3
+        self.assertTrue(await FrontierPlayer._poll_ma(p))
+        self.assertEqual(p._attr_current_media.queue_item_id, "song")
+        self.assertEqual(p._attr_elapsed_time, 3)
+        p.provider.wav_relays.discard.assert_called_once_with(a)
+        self.assertIsNone(p._next_media)
+
     def test_metadata(self):
         media=SimpleNamespace(title="A & B",artist="Ärtist",album="Record",image_url="http://example.test/a?x=1&y=2",
                               duration=257,stream_duration=256.25,queue_item_id="song")

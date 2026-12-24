@@ -1,6 +1,6 @@
 # Native Frontier – separate test app
 
-**Version:** 2.10.16.25. **App:** Music Assistant Frontier (slug
+**Version:** 2.10.16.29. **App:** Music Assistant Frontier (slug
 `music_assistant_covela_frontier`). The earlier stable app is not upgraded.
 Both server instances use the same host ports; stop all other Music Assistant
 server apps before starting this one. Do not copy or restore the older app's
@@ -81,9 +81,13 @@ seek is refused. DEBUG log lines `Frontier WAV delivery` show queued PCM,
 source read waits, consumer data waits and socket write waits.
 Finite WAV length is calculated from available MA duration metadata,
 not measured sample count; a short natural EOF of at most one second
-is padded, substantial mismatches log a warning. Group live WAV16 declares four hours; standalone live WAV24 retains one hour.
-At the declared limit the relay ends, with no automatic renewal. The four-hour
-integrated playback duration still needs to be verified. Unknown-length chunked WAV failed the device test.
+is padded, substantial mismatches log a warning. Group live WAV16 declares two hours; standalone live WAV24 retains one hour.
+For group live WAV only, the next transport URI is prepared within the last two
+minutes of delivered PCM. A successful ordinary MA title enqueue always takes
+priority over that optional renewal. The PCM source and bounded replay cache
+remain shared across transport segments; the hardware may introduce a short
+audible gap. Real integrated two-hour rollover and title handoff are still
+under hardware test. Unknown-length chunked WAV failed the device test.
 Known 24-bit PCM is reduced to 16-bit only for group WAV; this is not
 bit-perfect for 24-bit source material. The observed receiver-side rate
 near 2 Mbit/s is a hypothesis, not a measured firmware specification.
