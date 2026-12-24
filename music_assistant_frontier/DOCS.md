@@ -81,9 +81,11 @@ seek is refused. DEBUG log lines `Frontier WAV delivery` show queued PCM,
 source read waits, consumer data waits and socket write waits.
 Finite WAV length is calculated from available MA duration metadata,
 not measured sample count; a short natural EOF of at most one second
-is padded, substantial mismatches log a warning. A live WAV declares
-one hour, as in the direct test; a full hour and rollover have not been
-verified. Unknown-length chunked WAV failed the device test.
+is padded, substantial mismatches log a warning. A nonrolling live WAV retains the one-hour declaration. Group live WAV16
+declares six hours; the next URI is staged near the limit and the existing
+PCM response continues through the same bounded replay window. Hardware
+accepted the six-hour header at 48 kHz in a 45-second test. A real six-hour
+rollover in MA is not yet verified. Unknown-length chunked WAV failed the device test.
 Known 24-bit PCM is reduced to 16-bit only for group WAV; this is not
 bit-perfect for 24-bit source material. The observed receiver-side rate
 near 2 Mbit/s is a hypothesis, not a measured firmware specification.

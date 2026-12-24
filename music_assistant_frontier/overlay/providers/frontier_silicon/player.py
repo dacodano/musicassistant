@@ -283,6 +283,10 @@ class FrontierPlayer(Player):
         async with self._command_lock:
             url = None
             try:
+                # A continuous grouped WAV owns the hardware's next-URI slot.
+                active = self.provider.wav_relays.get(self._ma_media.uri) if self._ma_media else None
+                if active and getattr(active, "rolling", False):
+                    return
                 renderer = await self._get_renderer()
                 url, codec = await self._resolve_url(media)
                 relay = self.provider.wav_relays.get(url)
@@ -542,6 +546,9 @@ class FrontierPlayer(Player):
         except (UpnpError, FSError, TimeoutError):
             return False
         current = r.current_track_uri
+        relay = self.provider.wav_relays.get(self._ma_media.uri)
+        rolling = relay if relay and getattr(relay, "rolling", False) else None
+        segment_confirmed = bool(rolling and current and rolling.confirm_segment(current))
         if self._next_media is not None and current == self._next_media.uri:
             self.provider.wav_relays.discard(self._ma_media.uri)
             self._ma_media = self._next_media
@@ -552,6 +559,21 @@ class FrontierPlayer(Player):
         state = r.transport_state
         if state is None:
             return False
+        if (rolling and segment_confirmed
+                and state == TransportState.PLAYING
+                and self.group.role == SERVER and self.group.attached != 0):
+            next_url = rolling.prepare_next_segment()
+            if next_url:
+                try:
+                    await r.async_set_next_transport_uri(
+                        next_url, self._ma_media.title or "Music Assistant",
+                        self._transport_metadata(self._ma_media, next_url, "wav"),
+                    )
+                    rolling.next_segment_staged = True
+                    self.logger.info("Frontier WAV renewal staged for %s", self.radio_name)
+                except (FSError, UpnpError, TimeoutError, ValueError) as err:
+                    self.logger.warning("Frontier WAV renewal not accepted for %s: %s",
+                                        self.radio_name, type(err).__name__)
         self._attr_playback_state = {
             TransportState.PLAYING: PlaybackState.PLAYING,
             TransportState.TRANSITIONING: PlaybackState.PLAYING,
@@ -561,7 +583,9 @@ class FrontierPlayer(Player):
         self._attr_current_media = self._ma_media
         position = r.media_position
         if position is not None:
-            self._attr_elapsed_time = float(position)
+            self._attr_elapsed_time = float(position) + (
+                rolling.segment_index * rolling.segment_bytes / rolling.byte_rate if rolling else 0
+            )
             stamp = r.media_position_updated_at
             self._attr_elapsed_time_last_updated = stamp.timestamp() if stamp else time.time()
         if self._attr_playback_state == PlaybackState.IDLE and self._next_media is None:

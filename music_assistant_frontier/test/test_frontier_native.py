@@ -236,6 +236,54 @@ class NativeTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual([x.args for x in player.api.set.await_args_list],
                          [("play.control", 2), ("play.control", 1)])
 
+    async def test_group_live_renewal_keeps_queue_identity(self):
+        from async_upnp_client.profiles.dlna import TransportState
+        from music_assistant_models.enums import PlaybackState
+        base = "http://ma.test:8097"
+        a, b = base + "/frontier-wav/a.wav", base + "/frontier-wav/b.wav"
+        media = SimpleNamespace(uri=a, title="MA", queue_item_id="flow")
+        relay = SimpleNamespace(
+            rolling=True, confirm_segment=Mock(return_value=True),
+            prepare_next_segment=Mock(return_value=b), next_segment_staged=False,
+            segment_index=0, segment_bytes=4147200000, byte_rate=192000,
+        )
+        renderer = SimpleNamespace(
+            async_update=AsyncMock(), current_track_uri=a,
+            transport_state=TransportState.PLAYING, media_position=21500,
+            media_position_updated_at=None, async_set_next_transport_uri=AsyncMock(),
+        )
+        p = SimpleNamespace(
+            _get_renderer=AsyncMock(return_value=renderer), _ma_media=media,
+            _next_media=None, _clear_media=Mock(), mass=SimpleNamespace(
+                streams=SimpleNamespace(base_url=base)),
+            provider=SimpleNamespace(wav_relays=SimpleNamespace(get=Mock(return_value=relay),
+                                                               discard=Mock())),
+            group=GroupState(2, "group", attached=1), radio_name="group",
+            logger=Mock(), _transport_metadata=Mock(return_value="metadata"),
+            _command_lock=asyncio.Lock(), _resolve_url=AsyncMock(),
+        )
+        self.assertTrue(await FrontierPlayer._poll_ma(p))
+        renderer.async_set_next_transport_uri.assert_awaited_once_with(b, "MA", "metadata")
+        self.assertTrue(relay.next_segment_staged)
+        self.assertIs(p._ma_media, media)
+        # Ordinary MA enqueue may not overwrite the hardware renewal slot.
+        await FrontierPlayer.enqueue_next_media(p, SimpleNamespace())
+        p._resolve_url.assert_not_awaited()
+        renderer.current_track_uri = b
+        renderer.media_position = 3
+        relay.segment_index = 1
+        relay.prepare_next_segment.return_value = None
+        self.assertTrue(await FrontierPlayer._poll_ma(p))
+        self.assertEqual(p._attr_elapsed_time, 21603)
+        self.assertEqual(p._attr_playback_state, PlaybackState.PLAYING)
+        self.assertIs(p._attr_current_media, media)
+        p.provider.wav_relays.discard.assert_not_called()
+        p._clear_media.assert_not_called()
+        renderer.transport_state = TransportState.PAUSED_PLAYBACK
+        relay.prepare_next_segment.reset_mock()
+        await FrontierPlayer._poll_ma(p)
+        relay.prepare_next_segment.assert_not_called()
+
     def test_metadata(self):
         media=SimpleNamespace(title="A & B",artist="Ärtist",album="Record",image_url="http://example.test/a?x=1&y=2",
                               duration=257,stream_duration=256.25,queue_item_id="song")
