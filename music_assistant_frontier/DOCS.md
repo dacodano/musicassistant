@@ -81,8 +81,8 @@ seek is refused. DEBUG log lines `Frontier WAV delivery` show queued PCM,
 source read waits, consumer data waits and socket write waits.
 Finite WAV length is calculated from available MA duration metadata,
 not measured sample count; a short natural EOF of at most one second
-is padded, substantial mismatches log a warning. Group live WAV16 declares two hours; standalone live WAV24 retains one hour.
-At the declared limit the relay ends, with no automatic renewal. The two-hour
+is padded, substantial mismatches log a warning. Group live WAV16 declares four hours; standalone live WAV24 retains one hour.
+At the declared limit the relay ends, with no automatic renewal. The four-hour
 integrated playback duration still needs to be verified. Unknown-length chunked WAV failed the device test.
 Known 24-bit PCM is reduced to 16-bit only for group WAV; this is not
 bit-perfect for 24-bit source material. The observed receiver-side rate

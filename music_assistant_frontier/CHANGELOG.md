@@ -1,3 +1,9 @@
+# 2.10.16.28 – Four-hour group live WAV declaration
+
+- Increase only the group live WAV16 declaration from two to four hours, following successful two-hour playback reported on .27.
+- No automatic renewal, no changes to buffering, player/queue logic, standalone output, finite tracks or native hardware synchronization.
+- Four-hour integrated playback remains to be verified.
+
 # 2.10.16.27 – Restore .25 with two-hour group live WAV declaration
 
 - Restore the complete .25 implementation, removing .26 automatic renewal and player/queue changes.

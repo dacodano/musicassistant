@@ -17,7 +17,7 @@ from aiohttp import ClientError, ClientTimeout, web
 
 MIME = "audio/x-wav"
 LIVE_SECONDS = 3600  # unchanged standalone WAV24 declaration
-GROUP_LIVE_SECONDS = 7200  # finite declaration for group WAV16; no rollover
+GROUP_LIVE_SECONDS = 14400  # finite declaration for group WAV16; no rollover
 REPLAY_SECONDS = 60
 # Buffer bytes, not a playback-speed throttle. The renderer pulls at its
 # own pace; only finite memory and HTTP backpressure limit the relay.

@@ -52,7 +52,7 @@ class BinaryTests(unittest.TestCase):
             with wave.open(io.BytesIO(header)) as w:
                 self.assertEqual((w.getframerate(), w.getsampwidth(), w.getnchannels(),
                                   w.getnframes()), (rate, 2, 2, rate * 25))
-            self.assertEqual(wave_size(rate, None, 16), 44 + 7200 * rate * 4)
+            self.assertEqual(wave_size(rate, None, 16), 44 + 14400 * rate * 4)
             self.assertEqual(wave_size(rate, None, 24), 44 + 3600 * rate * 6)
 
     def test_ranges(self):
