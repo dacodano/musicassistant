@@ -1,15 +1,8 @@
-# 2.10.16.26 – Candidate: group live WAV renewal
+# 2.10.16.27 – Restore .25 with two-hour group live WAV declaration
 
-- Only continuous group WAV16: declare six hours at 44.1 or 48 kHz and
-  prepare the next URI near the limit using native SetNextAVTransportURI.
-- Retain one MA PCM response, existing bounded replay and backpressure,
-  logical media identity, and a continuous playback clock. No source restart.
-- Do not change finite WAV length, standalone output, codec selection, audio
-  levels, native hardware synchronization or Spotify/queue handoff.
-- Native direct tests confirmed six-hour header acceptance at 48 kHz for
-  45 seconds, and successive finite WAV URI transitions with short audible
-  gaps. Accelerated offline relay tests verify exact PCM boundaries.
-  Full MA-image and real six-hour rollover tests remain pending.
+- Restore the complete .25 implementation, removing .26 automatic renewal and player/queue changes.
+- Only group live WAV16 advertises two hours instead of one. No renewal or restart when the declared length is reached. Standalone WAV24, finite titles, playback controls, metadata, native grouping and buffering are unchanged.
+- Hardware acceptance of longer WAV16 headers was confirmed at 48 kHz; two-hour playback still needs an integrated long-duration check.
 
 # 2.10.16.25 – No extra live WAV opening reserve
 
