@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import time
+from contextvars import ContextVar
 from dataclasses import replace
 from urllib.parse import urlsplit, urlunsplit
 
@@ -30,6 +31,20 @@ BASE_FEATURES = {PlayerFeature.POWER, PlayerFeature.VOLUME_SET, PlayerFeature.VO
 DIDL_FEATURES = {PlayerFeature.PLAY_MEDIA, PlayerFeature.ENQUEUE, PlayerFeature.GAPLESS_PLAYBACK}
 FIXED_CODECS = ("flac", "mp3", "wav")
 CONF_FRONTIER_CODEC = "frontier_codec"
+CONF_GROUP_PCM = "frontier_group_pcm"
+# The MA sync group supplies its own setting only for the duration of a
+# forwarded play/enqueue operation. Native UNDOK-only groups use the leader.
+GROUP_PCM_OVERRIDE: ContextVar[str | None] = ContextVar("frontier_group_pcm", default=None)
+
+
+def group_pcm_config():
+    return ConfigEntry(key=CONF_GROUP_PCM, type=ConfigEntryType.STRING,
+                       default_value="lpcm", label="Frontier: Gruppenformat",
+                       description="LPCM16 ohne künstliche Live-Längenbegrenzung oder WAV16 (bisherige 2-Stunden-Erneuerung). Nur verlustfreie Gruppenstreams. Wirkt beim nächsten Streamstart.",
+                       options=[ConfigValueOption(value="lpcm", title="LPCM16 (Standard)"),
+                                ConfigValueOption(value="wav", title="WAV16 (bisherig)")],
+                       advanced=False)
+
 
 
 class FrontierPlayer(Player):
@@ -100,10 +115,11 @@ class FrontierPlayer(Player):
             ConfigEntry(key=CONF_FRONTIER_CODEC, type=ConfigEntryType.STRING,
                         default_value=self._legacy_codec(), label="Frontier: Ausgabeformat",
                         description="Automatisch: MP3/AAC als MP3, verlustfrei einzeln FLAC 16/24 Bit nach Quelle, "
-                                    "in nativen Gruppen WAV 16 Bit. Die Auswahl des Gruppenleiters gilt.",
+                                    "in nativen Gruppen LPCM/WAV 16 Bit. Die Auswahl der Gruppe gilt.",
                         options=[ConfigValueOption(value="auto", title="Automatisch (nach Quelle)"),
-                                 *[ConfigValueOption(value=codec, title=("FLAC (Gruppe: WAV)" if codec == "flac" else codec.upper())) for codec in FIXED_CODECS]],
+                                 *[ConfigValueOption(value=codec, title=("FLAC (Gruppe: LPCM/WAV)" if codec == "flac" else codec.upper())) for codec in FIXED_CODECS]],
                         advanced=False),
+            group_pcm_config(),
             ConfigEntry(key="frontier_flac_http_close", type=ConfigEntryType.BOOLEAN,
                         default_value=False, label="Frontier: FLAC HTTP Close (experimentell)",
                         description="Kontinuierliches FLAC einzeln: HTTP Close beim Start, Chunked nach bestätigter Pause. "
@@ -504,9 +520,12 @@ class FrontierPlayer(Player):
         else:
             codec = "flac"
         grouped = self.group.role == SERVER and self.group.attached != 0
-        if grouped and codec == "flac":
-            codec = "wav"
-        if codec == "wav":
+        if grouped and codec in ("flac", "wav"):
+            choice = GROUP_PCM_OVERRIDE.get()
+            if choice is None:
+                choice = "wav" if preferred == "wav" else self.get_config_value(CONF_GROUP_PCM, "lpcm")
+            codec = "lpcm" if choice == "lpcm" else "wav"
+        if codec in ("wav", "lpcm"):
             rate = 48000 if source_rate and source_rate >= 48000 else 44100
             duration = None if self._is_live(media, url) else (
                 getattr(media, "stream_duration", None) or getattr(media, "duration", None)
@@ -519,11 +538,12 @@ class FrontierPlayer(Player):
                 pcm_path += ";frontier_bits=16"
             upstream = urlunsplit(parts._replace(path=pcm_path))
             relay = self.provider.wav_relays.create(
-                self.player_id, self.api.ip, upstream, rate, duration, bits
+                self.player_id, self.api.ip, upstream, rate, duration, bits,
+                **({"lpcm": True} if codec == "lpcm" else {}),
             )
-            self.logger.info("Frontier WAV: %s %d Hz / %d bit stereo; %s length=%d group=%s",
-                             self.radio_name, rate, bits, "live" if relay.live else "track",
-                             relay.size, grouped)
+            self.logger.info("Frontier %s: %s %d Hz / %d bit stereo; %s length=%s group=%s",
+                             codec.upper(), self.radio_name, rate, bits,
+                             "live" if relay.live else "track", relay.size, grouped)
             return relay.url, codec
         new_path = path.rsplit(".", 1)[0] + "." + codec
         self.logger.debug("Frontier output on %s: selection=%s codec=%s", self.radio_name, preferred, codec)
@@ -532,7 +552,8 @@ class FrontierPlayer(Player):
     def _transport_metadata(self, media, url, codec):
         relay = self.provider.wav_relays.get(url)
         return didl(media, url, codec, live=relay.live if relay else self._is_live(media, url),
-                    size=relay.size if relay else None)
+                    size=relay.size if relay else None,
+                    lpcm_rate=relay.rate if relay and getattr(relay, "lpcm", False) is True else None)
 
     @staticmethod
     def _is_live(media, url):
@@ -677,8 +698,23 @@ class FrontierPlayer(Player):
                             # is chunked, with the same URI and MA session.
                             self._frontier_flac_resume_path = close_path
                             self.logger.debug("Frontier FLAC: chunked resume armed for %s", close_path)
-                        await self.api.set("play.control", 1 if action == "play" else 2)
+                        manager = getattr(getattr(self, "provider", None), "wav_relays", None)
+                        relay = manager.get(self._ma_media.uri) if manager else None
+                        lpcm = relay if relay and getattr(relay, "lpcm", False) is True else None
+                        if lpcm and action == "pause":
+                            lpcm.mark_paused(True)
+                        try:
+                            await self.api.set("play.control", 1 if action == "play" else 2)
+                        except (FSError, TimeoutError):
+                            if lpcm and action == "pause":
+                                lpcm.mark_paused(False)
+                            raise
                         await self._refresh_transport_status(action)
+                        if lpcm:
+                            if action == "pause":
+                                lpcm.mark_paused(True, await self._optional("play.position"))
+                            else:
+                                lpcm.mark_paused(False)
                     else:
                         renderer = await self._get_renderer()
                         await getattr(renderer, "async_" + action)()

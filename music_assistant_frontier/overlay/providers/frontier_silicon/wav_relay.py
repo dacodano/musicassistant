@@ -503,6 +503,205 @@ class WavRelay:
                     self.expiry = asyncio.get_running_loop().call_later(RECONNECT_SECONDS, self._expire_reader)
 
 
+class LpcmRelay(WavRelay):
+    """Headerless signed big-endian stereo PCM; no live duration or rollover."""
+    lpcm = True
+
+    def __init__(self, manager, player_id, ip, upstream, rate, duration):
+        if rate not in (44100, 48000):
+            raise ValueError("Unsupported LPCM sample rate")
+        self.manager, self.player_id, self.ip = manager, player_id, ip
+        self.upstream, self.rate, self.bits = upstream, rate, 16
+        self.live = duration is None
+        self.rolling = False
+        # Known finite tracks retain MA's existing duration/range behavior.
+        # Live streams are truly lengthless, not a fictional huge file.
+        self.size = None if self.live else wave_size(rate, duration, 16) - 44
+        self.frame_bytes, self.byte_rate = 4, rate * 4
+        self.prefetch_bytes = PREFETCH_BYTES * 4 // 6
+        self.buffer = ReplayBuffer(b"", self.byte_rate * REPLAY_SECONDS + self.prefetch_bytes)
+        self.mime = f"audio/L16;rate={rate};channels=2"
+        self.path = "/frontier-lpcm/" + uuid4().hex + ".l16"
+        self.url = manager.streams.base_url + self.path
+        self.changed = asyncio.Condition()
+        self.reader = self.producer = self.expiry = None
+        self.cursor = self.high_water = 0
+        self.done = self.closed = self.failed = False
+        self.paused = False
+        self.resume_offset = None
+        self.logger = manager.logger
+        self.unregister = manager.streams.register_dynamic_route(self.path, self.serve)
+        self.segment_routes = {self.url: (0, self.unregister)}
+
+    def mark_paused(self, paused, position_ms=None):
+        self.paused = paused
+        if paused:
+            if self.expiry:
+                self.expiry.cancel()
+                self.expiry = None
+            if type(position_ms) is int and position_ms >= 0:
+                offset = (position_ms * self.rate // 1000) * 4
+                if self.buffer.start <= offset <= self.high_water:
+                    self.resume_offset = offset
+        elif self.reader is None and not self.done and not self.closed:
+            if self.expiry:
+                self.expiry.cancel()
+            self.expiry = asyncio.get_running_loop().call_later(RECONNECT_SECONDS, self._expire_reader)
+
+    def _expire_reader(self):
+        if self.paused:
+            self.expiry = None
+        else:
+            super()._expire_reader()
+
+    async def _produce(self):
+        tail = b""
+        try:
+            async with self.manager.locks.setdefault(self.player_id, asyncio.Lock()):
+                if self.closed:
+                    return
+                async with self.manager.http_session.get(
+                    self.upstream, allow_redirects=False, auto_decompress=False,
+                    timeout=ClientTimeout(total=None, connect=10, sock_read=35),
+                    headers={"Accept-Encoding": "identity"},
+                ) as source:
+                    if source.status != 200 or not (
+                        source.content_type.startswith("audio/")
+                        and ("pcm" in source.content_type or "s16le" in source.content_type)
+                    ):
+                        raise ValueError("Unexpected internal LPCM source")
+                    depth = re.search(r"(?:bitrate|bit_depth)=([0-9]+)", source.headers.get("Content-Type", ""))
+                    if depth is not None and int(depth.group(1)) != 16:
+                        raise ValueError("LPCM requires 16-bit source PCM")
+                    while not self.closed:
+                        if self.size is not None and self.buffer.end >= self.size:
+                            break
+                        await self._wait_for_room()
+                        if self.closed:
+                            break
+                        chunk = await source.content.read(CHUNK)
+                        if not chunk:
+                            break
+                        data = tail + chunk
+                        aligned = len(data) // 4 * 4
+                        tail, data = data[aligned:], data[:aligned]
+                        if self.size is not None:
+                            data = data[:self.size - self.buffer.end]
+                        if data:
+                            # MA produces little-endian PCM. Swap every complete
+                            # sample without touching its value or channel order.
+                            out = bytearray(len(data))
+                            out[0::2], out[1::2] = data[1::2], data[0::2]
+                            await self._append(bytes(out))
+                    if tail:
+                        self.logger.debug("Frontier LPCM discarded incomplete final frame")
+                    if self.size is not None and not self.closed:
+                        missing = self.size - self.buffer.end
+                        if 0 < missing <= self.byte_rate:
+                            while missing and not self.closed:
+                                await self._wait_for_room()
+                                n = min(missing, CHUNK)
+                                await self._append(bytes(n))
+                                missing -= n
+                        elif missing > 0:
+                            raise ValueError("Finite LPCM source ended early")
+        except asyncio.CancelledError:
+            raise
+        except (ClientError, TimeoutError, ValueError, OSError) as exc:
+            self.failed = True
+            self.logger.warning("Frontier LPCM source failed for %s: %s", self.player_id, exc)
+        finally:
+            async with self.changed:
+                self.done = True
+                self.changed.notify_all()
+
+    async def serve(self, request):
+        if self.closed:
+            raise web.HTTPNotFound()
+        if request.remote != self.ip:
+            raise web.HTTPForbidden()
+        if request.method not in ("GET", "HEAD"):
+            raise web.HTTPMethodNotAllowed(request.method, ["GET", "HEAD"])
+        headers = {"Content-Type": self.mime, "Cache-Control": "no-store",
+                   "transferMode.dlna.org": "Streaming", "Connection": "close"}
+        status, pos, end = 200, 0, None
+        if self.size is not None:
+            try:
+                status, pos, end = byte_range(request.headers.get("Range"), self.size)
+            except ValueError:
+                raise web.HTTPRequestRangeNotSatisfiable(headers={"Content-Range": f"bytes */{self.size}"}) from None
+            headers.update({"Content-Length": str(end - pos + 1), "Accept-Ranges": "bytes"})
+            if status == 206:
+                headers["Content-Range"] = f"bytes {pos}-{end}/{self.size}"
+        elif request.method == "GET":
+            # The radio's lengthless GET has no Range. Resume from a reported
+            # pause position in the bounded replay window, otherwise from the
+            # last delivered frame; never restart the whole live source.
+            pos = self.resume_offset if self.resume_offset is not None else self.high_water
+            self.resume_offset = None
+        if request.method == "GET" and not self.buffer.start <= pos <= self.buffer.end:
+            raise web.HTTPRequestRangeNotSatisfiable()
+        if request.method == "HEAD":
+            resp = web.StreamResponse(status=status, headers=headers)
+            if self.live:
+                resp.enable_chunked_encoding()
+                resp.headers["Transfer-Encoding"] = "chunked"
+            resp.force_close()
+            return resp
+        if self.expiry:
+            self.expiry.cancel()
+            self.expiry = None
+        current = asyncio.current_task()
+        prior = self.reader
+        self.reader, self.cursor = current, pos
+        if prior and prior is not current:
+            prior.cancel()
+        async with self.changed:
+            self.changed.notify_all()
+        if self.producer is None:
+            self.producer = asyncio.create_task(self._produce())
+        resp = web.StreamResponse(status=status, headers=headers)
+        if self.live:
+            resp.enable_chunked_encoding()
+        resp.force_close()
+        self.logger.debug("Frontier LPCM GET %s offset=%d live=%s", self.player_id, pos, self.live)
+        try:
+            await resp.prepare(request)
+            while not self.closed and (end is None or pos <= end):
+                async with self.changed:
+                    await self.changed.wait_for(lambda: self.closed or self.done or pos < self.buffer.end)
+                    if self.closed:
+                        break
+                    data = self.buffer.read(pos, CHUNK if end is None else min(CHUNK, end - pos + 1))
+                if not data:
+                    break
+                await resp.write(data)
+                pos += len(data)
+                async with self.changed:
+                    if self.reader is current:
+                        self.cursor = pos
+                        self.high_water = max(self.high_water, pos)
+                        if not self.paused:
+                            self.resume_offset = None
+                        self.changed.notify_all()
+            if self.failed or self.closed or (end is not None and pos <= end):
+                if request.transport is not None:
+                    request.transport.close()
+            return resp
+        except (ConnectionError, TimeoutError, ValueError):
+            resp.force_close()
+            return resp
+        except asyncio.CancelledError:
+            if request.transport is not None:
+                request.transport.close()
+            raise
+        finally:
+            if self.reader is current:
+                self.reader = None
+                if not self.closed and not self.done and not self.paused:
+                    self.expiry = asyncio.get_running_loop().call_later(RECONNECT_SECONDS, self._expire_reader)
+
+
 class WavRelayManager:
     def __init__(self, streams, http_session, logger: logging.Logger):
         self.streams = streams
@@ -511,10 +710,13 @@ class WavRelayManager:
         self.sessions: dict[str, WavRelay] = {}
         self.locks: dict[str, asyncio.Lock] = {}
 
-    def create(self, player_id, ip, upstream, rate, duration, bits: int = 24):
+    def create(self, player_id, ip, upstream, rate, duration, bits: int = 24, *, lpcm: bool = False):
         if not upstream.startswith(self.streams.base_url + "/"):
             raise ValueError("Only MA-generated internal streams may be relayed")
-        relay = WavRelay(self, player_id, ip, upstream, rate, duration, bits)
+        if lpcm and bits != 16:
+            raise ValueError("LPCM requires 16 bits")
+        relay = (LpcmRelay(self, player_id, ip, upstream, rate, duration) if lpcm
+                 else WavRelay(self, player_id, ip, upstream, rate, duration, bits))
         self.sessions[relay.url] = relay
         return relay
 

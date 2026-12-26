@@ -88,6 +88,7 @@ class HttpTests(unittest.IsolatedAsyncioTestCase):
         app = web.Application()
         app.router.add_get("/single/a.pcm", self.pcm)
         app.router.add_route("*", "/frontier-wav/{name}", self.route)
+        app.router.add_route("*", "/frontier-lpcm/{name}", self.route)
         self.runner = web.AppRunner(app)
         await self.runner.setup()
         site = web.TCPSite(self.runner, "127.0.0.1", 0)
@@ -439,6 +440,68 @@ class HttpTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.calls, 1)
         async with self.client.get(b_url) as r:
             self.assertEqual(r.status, 404)
+
+    async def test_lpcm_finite_range_and_endian(self):
+        for rate in (44100, 48000):
+            with self.subTest(rate=rate):
+                data = self.data[:len(self.data)//4*4]
+                expected = bytearray(len(data))
+                expected[::2], expected[1::2] = data[1::2], data[::2]
+                relay = self.manager.create("radio", "127.0.0.1",
+                    self.base + "/single/a.pcm?bits=16", rate, len(data)/(rate*4), 16, lpcm=True)
+                before = self.calls
+                async with self.client.head(relay.url) as r:
+                    self.assertEqual(r.headers["Content-Type"], f"audio/L16;rate={rate};channels=2")
+                    self.assertEqual(r.content_length, len(data))
+                self.assertEqual(self.calls, before)
+                async with self.client.get(relay.url, headers={"Range":"bytes=0-1023"}) as r:
+                    self.assertEqual(r.status, 206)
+                    self.assertEqual(await r.read(), expected[:1024])
+                async with self.client.get(relay.url, headers={"Range":"bytes=1024-"}) as r:
+                    self.assertEqual(await r.read(), expected[1024:])
+                self.assertEqual(self.calls, before+1)
+                self.assertFalse(relay.rolling)
+                self.manager.discard(relay.url)
+
+    async def test_lpcm_live_chunked_and_stop(self):
+        data = self.data[:len(self.data)//4*4]
+        expected = bytearray(len(data))
+        expected[::2], expected[1::2] = data[1::2], data[::2]
+        relay = self.manager.create("radio", "127.0.0.1",
+            self.base + "/single/a.pcm?bits=16", 48000, None, 16, lpcm=True)
+        self.assertIsNone(relay.size)
+        self.assertFalse(relay.rolling)
+        self.assertIsNone(relay.prepare_next_segment())
+        async with self.client.head(relay.url) as r:
+            self.assertNotIn("Content-Length", r.headers)
+        self.assertEqual(self.calls, 0)
+        async with self.client.get(relay.url) as r:
+            self.assertNotIn("Content-Length", r.headers)
+            self.assertEqual(r.headers["Transfer-Encoding"], "chunked")
+            self.assertEqual(await r.read(), expected)
+        self.assertEqual(self.calls, 1)
+        self.manager.discard_player("radio")
+        self.assertIsNone(self.manager.get(relay.url))
+        async with self.client.get(relay.url) as r:
+            self.assertEqual(r.status, 404)
+
+    async def test_lpcm_pause_reconnect_same_source(self):
+        relay = self.manager.create("radio", "127.0.0.1",
+            self.base + "/single/a.pcm?bits=16&gate=1", 44100, None, 16, lpcm=True)
+        r = await self.client.get(relay.url)
+        first = await r.content.readexactly(16384)
+        relay.mark_paused(True, 0)
+        r.close()
+        relay._expire_reader()
+        self.assertIs(self.manager.get(relay.url), relay)
+        self.assertEqual(relay.resume_offset, 0)
+        self.live_gate.set()
+        async with self.client.get(relay.url) as resumed:
+            relay.mark_paused(False)
+            self.assertEqual(await resumed.content.readexactly(len(first)), first)
+            await resumed.read()
+        self.assertEqual(self.calls, 1)
+        self.manager.discard_player("radio")
 
     async def test_wrong_ip_forbidden(self):
         relay = self.new("192.168.7.40")

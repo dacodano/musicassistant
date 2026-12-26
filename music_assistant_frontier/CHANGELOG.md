@@ -1,3 +1,10 @@
+# 2.10.16.30 – Experimental native group LPCM
+
+- Add lossless group LPCM16 (44.1/48 kHz, stereo, big endian) with a lengthless chunked live relay. No WAV header, artificial live limit or URI rollover in LPCM mode.
+- Group settings offer LPCM16 (default) or the existing WAV16 with two-hour renewal. No automatic fallback; select WAV and restart playback if required.
+- Keep existing standalone FLAC/WAV and MP3/AAC routing, hardware grouping and synchronization. PCM relay preserves bounded memory, range requests for finite media and live reconnect handling.
+- Direct hardware LPCM tests passed at both rates; integrated MA playback, pause/resume and long-duration stability require field validation.
+
 # 2.10.16.29 – Experimental two-hour live group WAV renewal
 
 - Restore the tested two-hour group WAV16 declaration.

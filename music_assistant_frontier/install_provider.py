@@ -252,3 +252,39 @@ for relative_path, edits in handoff_patches.items():
     compile(original, str(path), "exec")
     path.write_text(original)
     py_compile.compile(str(path), doraise=True)
+
+
+# Scoped sync-group configuration: attach one extra setting only to Frontier
+# groups, and pass the selected value to the native leader for each call.
+sync_group_file = root / "providers/sync_group/player.py"
+original = sync_group_file.read_text()
+group_entry_anchor = "        return entries\n\n    @asynccontextmanager\n    async def prepare_play_media"
+group_entry_replacement = """        if saved_ids and all(
+            pid.startswith("frontier_") for pid in saved_ids
+        ):
+            from music_assistant.providers.frontier_silicon.player import group_pcm_config
+            entries.append(group_pcm_config())
+        return entries
+
+    @asynccontextmanager
+    async def prepare_play_media"""
+if original.count(group_entry_anchor) != 1:
+    raise RuntimeError("Unexpected upstream sync group config")
+original = original.replace(group_entry_anchor, group_entry_replacement)
+for command, indent in (("_handle_play_media", "                    "),
+                        ("_handle_enqueue_next_media", "            ")):
+    anchor = indent + f"await self.mass.players.{command}(sync_leader.player_id, media)\n"
+    if original.count(anchor) != 1:
+        raise RuntimeError(f"Unexpected sync group forwarding: {command}")
+    replacement = (
+        indent + 'if sync_leader.provider.domain == "frontier_silicon":\n'
+        + indent + '    from music_assistant.providers.frontier_silicon.player import GROUP_PCM_OVERRIDE, CONF_GROUP_PCM\n'
+        + indent + '    token = GROUP_PCM_OVERRIDE.set(self.config.get_value(CONF_GROUP_PCM, "lpcm"))\n'
+        + indent + '    try:\n' + indent + '        ' + anchor.lstrip()
+        + indent + '    finally:\n' + indent + '        GROUP_PCM_OVERRIDE.reset(token)\n'
+        + indent + 'else:\n' + indent + '    ' + anchor.lstrip()
+    )
+    original = original.replace(anchor, replacement)
+compile(original, str(sync_group_file), "exec")
+sync_group_file.write_text(original)
+py_compile.compile(str(sync_group_file), doraise=True)

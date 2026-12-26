@@ -9,7 +9,7 @@ from xml.etree import ElementTree as ET
 from music_assistant.providers.frontier_silicon.fsapi import parse, decode_value, decode_list, FSAPI, FSError
 from music_assistant.providers.frontier_silicon.groups import GroupState, change_members, native_udn, read_group
 from music_assistant.providers.frontier_silicon.metadata import didl
-from music_assistant.providers.frontier_silicon.player import FrontierPlayer
+from music_assistant.providers.frontier_silicon.player import FrontierPlayer, GROUP_PCM_OVERRIDE, CONF_GROUP_PCM
 from music_assistant.providers.frontier_silicon.provider import FrontierProvider
 
 UDN = "12345678-1234-1234-1234-123456789abc"
@@ -342,6 +342,12 @@ class NativeTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(wav.find(".//d:res",ns).get("size"),"6615044")
         self.assertEqual(wav.find(".//d:res",ns).get("protocolInfo"),"http-get:*:audio/x-wav:*")
 
+        lpcm = ET.fromstring(didl(media, "http://example.test/t.l16", "lpcm", live=True, lpcm_rate=48000))
+        res = lpcm.find(".//d:res", ns)
+        self.assertEqual(res.get("protocolInfo"), "http-get:*:audio/L16;rate=48000;channels=2:DLNA.ORG_PN=LPCM")
+        self.assertIsNone(res.get("duration"))
+        self.assertIsNone(res.get("size"))
+
     async def test_codec_selection(self):
         from music_assistant_models.enums import ContentType, MediaType
         base = "http://ma.test:8097"
@@ -368,18 +374,28 @@ class NativeTests(unittest.IsolatedAsyncioTestCase):
             return await FrontierPlayer._resolve_url(p, media)
         self.assertEqual(await resolve(), (single + ".flac?x=1", "flac"))
         p.group = GroupState(2, "group", attached=1)
-        self.assertEqual(await resolve(), (relay.url, "wav"))
-        create.assert_called_with("player", p.api.ip, single + ".pcm;frontier_rate=44100;frontier_bits=16?x=1", 44100, 123, 16)
+        self.assertEqual(await resolve(), (relay.url, "lpcm"))
+        create.assert_called_with("player", p.api.ip, single + ".pcm;frontier_rate=44100;frontier_bits=16?x=1", 44100, 123, 16, lpcm=True)
         fmt.sample_rate = 48000
+        self.assertEqual((await resolve())[1], "lpcm")
+        create.assert_called_with("player", p.api.ip, single + ".pcm;frontier_rate=48000;frontier_bits=16?x=1", 48000, 123, 16, lpcm=True)
+        token = GROUP_PCM_OVERRIDE.set("wav")
+        try:
+            self.assertEqual((await resolve())[1], "wav")
+            create.assert_called_with("player", p.api.ip, single + ".pcm;frontier_rate=48000;frontier_bits=16?x=1", 48000, 123, 16)
+        finally:
+            GROUP_PCM_OVERRIDE.reset(token)
+        self.assertEqual((await resolve())[1], "lpcm")
+        values[CONF_GROUP_PCM] = "wav"
         self.assertEqual((await resolve())[1], "wav")
-        create.assert_called_with("player", p.api.ip, single + ".pcm;frontier_rate=48000;frontier_bits=16?x=1", 48000, 123, 16)
+        del values[CONF_GROUP_PCM]
         for source in (ContentType.AAC, ContentType.MP4A, ContentType.MP3):
             fmt.codec_type = source
             self.assertEqual(await resolve(), (single + ".mp3?x=1", "mp3"))
         fmt.codec_type = ContentType.FLAC
         media.media_type = MediaType.RADIO
-        self.assertEqual((await resolve())[1], "wav")
-        create.assert_called_with("player", p.api.ip, single + ".pcm;frontier_rate=48000;frontier_bits=16?x=1", 48000, None, 16)
+        self.assertEqual((await resolve())[1], "lpcm")
+        create.assert_called_with("player", p.api.ip, single + ".pcm;frontier_rate=48000;frontier_bits=16?x=1", 48000, None, 16, lpcm=True)
         p.group = GroupState(0, None)
         self.assertEqual((await resolve())[1], "flac")
         values["frontier_codec"] = "wav"
@@ -402,6 +418,9 @@ class NativeTests(unittest.IsolatedAsyncioTestCase):
         entry = next(e for e in entries if e.key == "frontier_codec")
         self.assertFalse(entry.advanced)
         self.assertEqual([o.value for o in entry.options], ["auto", "flac", "mp3", "wav"])
+        group_entry = next(e for e in entries if e.key == CONF_GROUP_PCM)
+        self.assertEqual(group_entry.default_value, "lpcm")
+        self.assertEqual([o.value for o in group_entry.options], ["lpcm", "wav"])
         del values["frontier_codec"]
         values.update(automatic_codec=False, output_codec="aac")
         self.assertEqual(p._legacy_codec(), "mp3")
