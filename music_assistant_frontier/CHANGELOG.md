@@ -1,3 +1,8 @@
+# 2.10.16.31 – Optimized standalone FLAC setting
+
+- Rename the existing FLAC HTTP Close option to **Frontier: Optimierte FLAC-Wiedergabe (Einzelgeräte)** and clarify HTTP close on startup and chunked resume.
+- Preserve the configuration key, default (off), existing per-player values and all playback behavior. No metadata, codec, group, buffering or transport changes.
+
 # 2.10.16.30 – Experimental native group LPCM
 
 - Add lossless group LPCM16 (44.1/48 kHz, stereo, big endian) with a lengthless chunked live relay. No WAV header, artificial live limit or URI rollover in LPCM mode.

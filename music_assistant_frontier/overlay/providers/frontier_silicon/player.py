@@ -121,9 +121,10 @@ class FrontierPlayer(Player):
                         advanced=False),
             group_pcm_config(),
             ConfigEntry(key="frontier_flac_http_close", type=ConfigEntryType.BOOLEAN,
-                        default_value=False, label="Frontier: FLAC HTTP Close (experimentell)",
-                        description="Kontinuierliches FLAC einzeln: HTTP Close beim Start, Chunked nach bestätigter Pause. "
-                                    "Gruppen, MP3, WAV und PCM bleiben unverändert. Wirkt ab dem nächsten Streamstart.",
+                        default_value=False, label="Frontier: Optimierte FLAC-Wiedergabe (Einzelgeräte)",
+                        description="Kontinuierliches FLAC auf Einzelgeräten: HTTP Close ohne feste Streamlänge beim Start, "
+                                    "Chunked nach bestätigter Pause beim Fortsetzen. Gruppen, MP3, WAV und PCM bleiben "
+                                    "unverändert. Wirkt ab dem nächsten Streamstart.",
                         advanced=True),
             ConfigEntry(key="replace_pause_with_stop", type=ConfigEntryType.BOOLEAN,
                         default_value=True, label="Pause durch Stopp ersetzen", advanced=True),

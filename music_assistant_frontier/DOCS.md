@@ -1,6 +1,6 @@
 # Native Frontier – separate test app
 
-**Version:** 2.10.16.30. **App:** Music Assistant Frontier (slug
+**Version:** 2.10.16.31. **App:** Music Assistant Frontier (slug
 `music_assistant_covela_frontier`). The earlier stable app is not upgraded.
 Both server instances use the same host ports; stop all other Music Assistant
 server apps before starting this one. Do not copy or restore the older app's
@@ -158,11 +158,11 @@ group first with quiet volume: on, off, one device switched off independently,
 then play individually and through the saved group. No settings are required
 on devices themselves.
 
-## Experimental standalone FLAC HTTP framing (.23)
+## Optimized standalone FLAC HTTP framing (.23; renamed in .31)
 
-In the physical player's advanced settings, enable **Frontier: FLAC HTTP Close
-(experimentell)** to test continuous FLAC with HTTP close framing at startup and chunked
-framing on the same URI after a confirmed native Pause/Play. Default
+In the physical player's advanced settings, enable **Frontier: Optimierte FLAC-Wiedergabe
+(Einzelgeräte)** for continuous FLAC with HTTP close framing without a declared length at startup
+and chunked framing on the same URI after a confirmed native Pause/Play. Default
 is off. Stop and start the source after saving. Only standalone FLAC live/flow
 responses without an explicit length are affected; native groups, WAV/PCM,
 MP3, finite tracks, buffering and audio processing are unchanged. Disable the
