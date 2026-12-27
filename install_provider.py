@@ -280,7 +280,7 @@ for command, indent in (("_handle_play_media", "                    "),
         indent + 'if sync_leader.provider.domain == "frontier_silicon":\n'
         + indent + '    from music_assistant.providers.frontier_silicon.player import GROUP_PCM_OVERRIDE, CONF_GROUP_PCM, GROUP_NETWORK_OVERRIDE, CONF_GROUP_NETWORK\n'
         + indent + '    token = GROUP_PCM_OVERRIDE.set(self.config.get_value(CONF_GROUP_PCM, "lpcm"))\n'
-        + indent + '    network_token = GROUP_NETWORK_OVERRIDE.set(self.config.get_value(CONF_GROUP_NETWORK, "device"))\n'
+        + indent + '    network_token = GROUP_NETWORK_OVERRIDE.set(self.config.get_value(CONF_GROUP_NETWORK, "off"))\n'
         + indent + '    try:\n' + indent + '        ' + anchor.lstrip()
         + indent + '    finally:\n' + indent + '        GROUP_NETWORK_OVERRIDE.reset(network_token)\n'
         + indent + '        GROUP_PCM_OVERRIDE.reset(token)\n'
@@ -292,7 +292,7 @@ member_anchor = """                return await self.mass.players._handle_set_me
                 )"""
 member_replacement = """                if leader.provider.domain == "frontier_silicon":
                     from music_assistant.providers.frontier_silicon.player import GROUP_NETWORK_OVERRIDE, CONF_GROUP_NETWORK
-                    network_token = GROUP_NETWORK_OVERRIDE.set(self.config.get_value(CONF_GROUP_NETWORK, "device"))
+                    network_token = GROUP_NETWORK_OVERRIDE.set(self.config.get_value(CONF_GROUP_NETWORK, "off"))
                     try:
                         return await self.mass.players._handle_set_members(
                             leader, player_ids_to_add=members_to_sync, new_content=new_content

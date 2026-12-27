@@ -9,7 +9,7 @@ from xml.etree import ElementTree as ET
 from music_assistant.providers.frontier_silicon.fsapi import parse, decode_value, decode_list, FSAPI, FSError, TRANSPORT_OPTIMISATION
 from music_assistant.providers.frontier_silicon.groups import GroupState, change_members, native_udn, read_group, apply_transport_optimisation
 from music_assistant.providers.frontier_silicon.metadata import didl
-from music_assistant.providers.frontier_silicon.player import FrontierPlayer, GROUP_PCM_OVERRIDE, CONF_GROUP_PCM
+from music_assistant.providers.frontier_silicon.player import FrontierPlayer, GROUP_PCM_OVERRIDE, CONF_GROUP_PCM, group_network_config, GROUP_NETWORK_OVERRIDE, CONF_GROUP_NETWORK
 from music_assistant.providers.frontier_silicon.provider import FrontierProvider
 
 UDN = "12345678-1234-1234-1234-123456789abc"
@@ -27,6 +27,25 @@ class Radio:
 
 
 class NativeTests(unittest.IsolatedAsyncioTestCase):
+    async def test_group_network_defaults_off(self):
+        self.assertEqual(group_network_config().default_value, "off")
+        radio = Radio("192.168.7.40")
+        radio.group = GroupState(2, "g", attached=1)
+        radio.logger = Mock()
+        radio.get_config_value = Mock(side_effect=lambda key, default: default)
+        radio.api.get = AsyncMock(side_effect=[1, 0])
+        await FrontierPlayer._apply_group_network_optimisation(radio)
+        radio.get_config_value.assert_called_once_with(CONF_GROUP_NETWORK, "off")
+        radio.api.set.assert_awaited_once_with(TRANSPORT_OPTIMISATION, 0)
+        radio.api.set.reset_mock()
+        radio.api.get = AsyncMock(side_effect=[0, 1])
+        token = GROUP_NETWORK_OVERRIDE.set("on")
+        try:
+            await FrontierPlayer._apply_group_network_optimisation(radio)
+        finally:
+            GROUP_NETWORK_OVERRIDE.reset(token)
+        radio.api.set.assert_awaited_once_with(TRANSPORT_OPTIMISATION, 1)
+
     async def test_group_network_optimisation(self):
         radio = Radio("192.168.7.40")
         radio.api.get = AsyncMock(side_effect=[1, 0])

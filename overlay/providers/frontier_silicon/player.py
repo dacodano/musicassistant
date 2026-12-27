@@ -51,11 +51,11 @@ def group_pcm_config():
 
 def group_network_config():
     return ConfigEntry(key=CONF_GROUP_NETWORK, type=ConfigEntryType.STRING,
-                       default_value="device", label="Frontier: Netzwerkoptimierung (Multiroom)",
+                       default_value="off", label="Frontier: Netzwerkoptimierung (Multiroom)",
                        description="Hardware-Netzwerkoptimierung der nativen Gruppe. Aus bevorzugt unkomprimierte Übertragung; Ein kann die interne Datenrate reduzieren. Geräteeinstellung beibehalten schreibt nichts. Wirkt beim Gruppenaufbau (wenn gestoppt) und beim nächsten Streamstart; die Einstellung bleibt am Gruppenmaster gespeichert.",
-                       options=[ConfigValueOption(value="device", title="Geräteeinstellung beibehalten (Standard)"),
-                                ConfigValueOption(value="off", title="Aus (Audioqualität bevorzugen)"),
-                                ConfigValueOption(value="on", title="Ein (Netzwerk bevorzugen)")],
+                       options=[ConfigValueOption(value="off", title="Aus (Standard – Audioqualität bevorzugen)"),
+                                ConfigValueOption(value="on", title="Ein (Netzwerk bevorzugen)"),
+                                ConfigValueOption(value="device", title="Geräteeinstellung beibehalten")],
                        advanced=False)
 
 
@@ -266,7 +266,7 @@ class FrontierPlayer(Player):
     async def _apply_group_network_optimisation(self):
         choice = GROUP_NETWORK_OVERRIDE.get()
         if choice is None:
-            choice = self.get_config_value(CONF_GROUP_NETWORK, "device")
+            choice = self.get_config_value(CONF_GROUP_NETWORK, "off")
         await apply_transport_optimisation(self, choice)
 
     async def play_media(self, media):

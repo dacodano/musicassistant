@@ -1,6 +1,6 @@
 # Native Frontier – separate test app
 
-**Version:** 2.10.16.32. **App:** Music Assistant Frontier (slug
+**Version:** 2.10.16.33. **App:** Music Assistant Frontier (slug
 `music_assistant_covela_frontier`). The earlier stable app is not upgraded.
 Both server instances use the same host ports; stop all other Music Assistant
 server apps before starting this one. Do not copy or restore the older app's
@@ -179,4 +179,4 @@ play.status and publishes only a confirmed change immediately. The normal
 
 ### Frontier: Netzwerkoptimierung (Multiroom)
 
-Native Frontier sync groups and individual Frontier leaders expose **Geräteeinstellung beibehalten (Standard)**, **Aus (Audioqualität bevorzugen)** and **Ein (Netzwerk bevorzugen)**. MA applies the chosen group override to the actual native leader after stopped group setup and at the next stream start. The underlying device setting persists; preserve does not undo a previous override. The FSAPI value is checked before and after a write. Unsupported devices keep playing. The setting is independent of LPCM/WAV and HTTP framing. Firmware analysis indicates a possible ADPCM path with optimisation enabled; actual on-wire format has not been measured.
+Native Frontier sync groups and individual Frontier leaders expose **Aus (Standard – Audioqualität bevorzugen)**, **Ein (Netzwerk bevorzugen)** and **Geräteeinstellung beibehalten**. New/unconfigured groups default to off; explicitly saved choices are retained. MA applies the chosen group override to the actual native leader after stopped group setup and at the next stream start. The underlying device setting persists; preserve does not undo a previous override. The FSAPI value is checked before and after a write. Unsupported devices keep playing. The setting is independent of LPCM/WAV and HTTP framing. Firmware analysis indicates a possible ADPCM path with optimisation enabled; actual on-wire format has not been measured.

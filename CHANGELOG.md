@@ -1,3 +1,7 @@
+# 2.10.16.33 – Network optimisation off by default
+
+- Native Frontier groups and leader fallback now default to off. Explicitly saved options remain selectable. No change to audio codecs or group synchronisation.
+
 # 2.10.16.32 – Frontier group network optimisation
 
 - Added a native group setting: keep device setting (default), off, or on. Applies to the actual leader after stopped group setup and before stream start; verifies FSAPI readback. Unsupported units continue playback.
