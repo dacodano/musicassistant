@@ -170,3 +170,5 @@ class FrontierProvider(PlayerProvider):
                         p.group = GroupState(None, None)
                     p.update_state()
                 self.publish_groups()
+            if additions and not leader.playback_state_is_active:
+                await leader._apply_group_network_optimisation()

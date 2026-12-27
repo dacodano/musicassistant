@@ -262,8 +262,8 @@ group_entry_anchor = "        return entries\n\n    @asynccontextmanager\n    as
 group_entry_replacement = """        if saved_ids and all(
             pid.startswith("frontier_") for pid in saved_ids
         ):
-            from music_assistant.providers.frontier_silicon.player import group_pcm_config
-            entries.append(group_pcm_config())
+            from music_assistant.providers.frontier_silicon.player import group_pcm_config, group_network_config
+            entries.extend((group_pcm_config(), group_network_config()))
         return entries
 
     @asynccontextmanager
@@ -278,13 +278,33 @@ for command, indent in (("_handle_play_media", "                    "),
         raise RuntimeError(f"Unexpected sync group forwarding: {command}")
     replacement = (
         indent + 'if sync_leader.provider.domain == "frontier_silicon":\n'
-        + indent + '    from music_assistant.providers.frontier_silicon.player import GROUP_PCM_OVERRIDE, CONF_GROUP_PCM\n'
+        + indent + '    from music_assistant.providers.frontier_silicon.player import GROUP_PCM_OVERRIDE, CONF_GROUP_PCM, GROUP_NETWORK_OVERRIDE, CONF_GROUP_NETWORK\n'
         + indent + '    token = GROUP_PCM_OVERRIDE.set(self.config.get_value(CONF_GROUP_PCM, "lpcm"))\n'
+        + indent + '    network_token = GROUP_NETWORK_OVERRIDE.set(self.config.get_value(CONF_GROUP_NETWORK, "off"))\n'
         + indent + '    try:\n' + indent + '        ' + anchor.lstrip()
-        + indent + '    finally:\n' + indent + '        GROUP_PCM_OVERRIDE.reset(token)\n'
+        + indent + '    finally:\n' + indent + '        GROUP_NETWORK_OVERRIDE.reset(network_token)\n'
+        + indent + '        GROUP_PCM_OVERRIDE.reset(token)\n'
         + indent + 'else:\n' + indent + '    ' + anchor.lstrip()
     )
     original = original.replace(anchor, replacement)
+member_anchor = """                return await self.mass.players._handle_set_members(
+                    leader, player_ids_to_add=members_to_sync, new_content=new_content
+                )"""
+member_replacement = """                if leader.provider.domain == "frontier_silicon":
+                    from music_assistant.providers.frontier_silicon.player import GROUP_NETWORK_OVERRIDE, CONF_GROUP_NETWORK
+                    network_token = GROUP_NETWORK_OVERRIDE.set(self.config.get_value(CONF_GROUP_NETWORK, "off"))
+                    try:
+                        return await self.mass.players._handle_set_members(
+                            leader, player_ids_to_add=members_to_sync, new_content=new_content
+                        )
+                    finally:
+                        GROUP_NETWORK_OVERRIDE.reset(network_token)
+                return await self.mass.players._handle_set_members(
+                    leader, player_ids_to_add=members_to_sync, new_content=new_content
+                )"""
+if original.count(member_anchor) != 1:
+    raise RuntimeError("Unexpected upstream sync group membership forwarding")
+original = original.replace(member_anchor, member_replacement)
 compile(original, str(sync_group_file), "exec")
 sync_group_file.write_text(original)
 py_compile.compile(str(sync_group_file), doraise=True)

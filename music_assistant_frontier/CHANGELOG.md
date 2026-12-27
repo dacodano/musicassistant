@@ -1,3 +1,12 @@
+# 2.10.16.33 – Network optimisation off by default
+
+- Native Frontier groups and leader fallback now default to off. Explicitly saved options remain selectable. No change to audio codecs or group synchronisation.
+
+# 2.10.16.32 – Frontier group network optimisation
+
+- Added a native group setting: keep device setting (default), off, or on. Applies to the actual leader after stopped group setup and before stream start; verifies FSAPI readback. Unsupported units continue playback.
+- No changes to codecs, HTTP framing, or group synchronization.
+
 # 2.10.16.31 – Optimized standalone FLAC setting
 
 - Rename the existing FLAC HTTP Close option to **Frontier: Optimierte FLAC-Wiedergabe (Einzelgeräte)** and clarify HTTP close on startup and chunked resume.

@@ -6,10 +6,10 @@ import unittest
 from unittest.mock import AsyncMock, Mock
 from xml.etree import ElementTree as ET
 
-from music_assistant.providers.frontier_silicon.fsapi import parse, decode_value, decode_list, FSAPI, FSError
-from music_assistant.providers.frontier_silicon.groups import GroupState, change_members, native_udn, read_group
+from music_assistant.providers.frontier_silicon.fsapi import parse, decode_value, decode_list, FSAPI, FSError, TRANSPORT_OPTIMISATION
+from music_assistant.providers.frontier_silicon.groups import GroupState, change_members, native_udn, read_group, apply_transport_optimisation
 from music_assistant.providers.frontier_silicon.metadata import didl
-from music_assistant.providers.frontier_silicon.player import FrontierPlayer, GROUP_PCM_OVERRIDE, CONF_GROUP_PCM
+from music_assistant.providers.frontier_silicon.player import FrontierPlayer, GROUP_PCM_OVERRIDE, CONF_GROUP_PCM, group_network_config, GROUP_NETWORK_OVERRIDE, CONF_GROUP_NETWORK
 from music_assistant.providers.frontier_silicon.provider import FrontierProvider
 
 UDN = "12345678-1234-1234-1234-123456789abc"
@@ -27,6 +27,75 @@ class Radio:
 
 
 class NativeTests(unittest.IsolatedAsyncioTestCase):
+    async def test_group_network_defaults_off(self):
+        self.assertEqual(group_network_config().default_value, "off")
+        radio = Radio("192.168.7.40")
+        radio.group = GroupState(2, "g", attached=1)
+        radio.logger = Mock()
+        radio.get_config_value = Mock(side_effect=lambda key, default: default)
+        radio.api.get = AsyncMock(side_effect=[1, 0])
+        await FrontierPlayer._apply_group_network_optimisation(radio)
+        radio.get_config_value.assert_called_once_with(CONF_GROUP_NETWORK, "off")
+        radio.api.set.assert_awaited_once_with(TRANSPORT_OPTIMISATION, 0)
+        radio.api.set.reset_mock()
+        radio.api.get = AsyncMock(side_effect=[0, 1])
+        token = GROUP_NETWORK_OVERRIDE.set("on")
+        try:
+            await FrontierPlayer._apply_group_network_optimisation(radio)
+        finally:
+            GROUP_NETWORK_OVERRIDE.reset(token)
+        radio.api.set.assert_awaited_once_with(TRANSPORT_OPTIMISATION, 1)
+
+    async def test_group_network_optimisation(self):
+        radio = Radio("192.168.7.40")
+        radio.api.get = AsyncMock(side_effect=[1, 0])
+        radio.logger = Mock()
+        radio.group = GroupState(2, "group", attached=1)
+        await apply_transport_optimisation(radio, "off")
+        radio.api.set.assert_awaited_once_with(TRANSPORT_OPTIMISATION, 0)
+        self.assertEqual(radio.api.get.await_count, 2)
+        radio.api.set.reset_mock()
+        radio.api.get = AsyncMock(side_effect=[0, 1])
+        await apply_transport_optimisation(radio, "on")
+        radio.api.set.assert_awaited_once_with(TRANSPORT_OPTIMISATION, 1)
+
+    async def test_group_network_optimisation_no_write(self):
+        radio = Radio("192.168.7.40")
+        radio.api.get = AsyncMock(return_value=0)
+        radio.logger = Mock()
+        for group, choice in [(GroupState(0, None), "off"), (GroupState(1, "g"), "off"),
+                              (GroupState(None, None), "off"), (GroupState(2, "g", attached=0), "off"),
+                              (GroupState(2, "g", attached=1), "device")]:
+            radio.group = group
+            await apply_transport_optimisation(radio, choice)
+        radio.api.get.assert_not_awaited()
+        radio.api.set.assert_not_awaited()
+        await apply_transport_optimisation(radio, "off")
+        radio.api.set.assert_not_awaited()
+        radio.api.get.return_value = None
+        await apply_transport_optimisation(radio, "off")
+        radio.api.set.assert_not_awaited()
+        radio.logger.warning.assert_called_once()
+
+    async def test_group_network_optimisation_failure_is_nonfatal(self):
+        radio = Radio("192.168.7.40")
+        radio.group = GroupState(2, "g", attached=1)
+        radio.logger = Mock()
+        radio.api.get = AsyncMock(return_value=1)
+        radio.api.set.side_effect = FSError("unsupported")
+        await apply_transport_optimisation(radio, "off")
+        radio.logger.warning.assert_called_once()
+        radio.logger.reset_mock()
+        radio.api.set.side_effect = None
+        await apply_transport_optimisation(radio, "off")
+        radio.logger.warning.assert_called_once()
+
+    async def test_group_network_optimisation_value_validation(self):
+        api = FSAPI(None, "192.168.7.40", "1234")
+        for value in (2, -1, "0", True):
+            with self.assertRaises(ValueError):
+                await api.set(TRANSPORT_OPTIMISATION, value)
+
     def test_xml(self):
         xml = parse(b"<fsapiResponse><status>FS_OK</status><value><c8_array>Wohnzimmer</c8_array></value></fsapiResponse>")
         self.assertEqual(decode_value(xml.find("value")), "Wohnzimmer")

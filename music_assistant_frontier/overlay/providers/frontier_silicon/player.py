@@ -23,7 +23,7 @@ from music_assistant.constants import (
 from music_assistant.models.player import Player
 
 from .fsapi import FSError, endpoint_host
-from .groups import CLIENT, SERVER, GroupState, read_group, same_group
+from .groups import CLIENT, SERVER, GroupState, read_group, same_group, apply_transport_optimisation
 from .metadata import didl
 
 BASE_FEATURES = {PlayerFeature.POWER, PlayerFeature.VOLUME_SET, PlayerFeature.VOLUME_MUTE,
@@ -32,6 +32,8 @@ DIDL_FEATURES = {PlayerFeature.PLAY_MEDIA, PlayerFeature.ENQUEUE, PlayerFeature.
 FIXED_CODECS = ("flac", "mp3", "wav")
 CONF_FRONTIER_CODEC = "frontier_codec"
 CONF_GROUP_PCM = "frontier_group_pcm"
+CONF_GROUP_NETWORK = "frontier_group_network_optimisation"
+GROUP_NETWORK_OVERRIDE: ContextVar[str | None] = ContextVar("frontier_group_network_optimisation", default=None)
 # The MA sync group supplies its own setting only for the duration of a
 # forwarded play/enqueue operation. Native UNDOK-only groups use the leader.
 GROUP_PCM_OVERRIDE: ContextVar[str | None] = ContextVar("frontier_group_pcm", default=None)
@@ -45,6 +47,16 @@ def group_pcm_config():
                                 ConfigValueOption(value="wav", title="WAV16 (bisherig)")],
                        advanced=False)
 
+
+
+def group_network_config():
+    return ConfigEntry(key=CONF_GROUP_NETWORK, type=ConfigEntryType.STRING,
+                       default_value="off", label="Frontier: Netzwerkoptimierung (Multiroom)",
+                       description="Hardware-Netzwerkoptimierung der nativen Gruppe. Aus bevorzugt unkomprimierte Übertragung; Ein kann die interne Datenrate reduzieren. Geräteeinstellung beibehalten schreibt nichts. Wirkt beim Gruppenaufbau (wenn gestoppt) und beim nächsten Streamstart; die Einstellung bleibt am Gruppenmaster gespeichert.",
+                       options=[ConfigValueOption(value="off", title="Aus (Standard – Audioqualität bevorzugen)"),
+                                ConfigValueOption(value="on", title="Ein (Netzwerk bevorzugen)"),
+                                ConfigValueOption(value="device", title="Geräteeinstellung beibehalten")],
+                       advanced=False)
 
 
 class FrontierPlayer(Player):
@@ -120,6 +132,7 @@ class FrontierPlayer(Player):
                                  *[ConfigValueOption(value=codec, title=("FLAC (Gruppe: LPCM/WAV)" if codec == "flac" else codec.upper())) for codec in FIXED_CODECS]],
                         advanced=False),
             group_pcm_config(),
+            group_network_config(),
             ConfigEntry(key="frontier_flac_http_close", type=ConfigEntryType.BOOLEAN,
                         default_value=False, label="Frontier: Optimierte FLAC-Wiedergabe (Einzelgeräte)",
                         description="Kontinuierliches FLAC auf Einzelgeräten: HTTP Close ohne feste Streamlänge beim Start, "
@@ -250,6 +263,12 @@ class FrontierPlayer(Player):
         except (FSError, UpnpError) as err:
             raise PlayerCommandFailed(str(err)) from None
 
+    async def _apply_group_network_optimisation(self):
+        choice = GROUP_NETWORK_OVERRIDE.get()
+        if choice is None:
+            choice = self.get_config_value(CONF_GROUP_NETWORK, "off")
+        await apply_transport_optimisation(self, choice)
+
     async def play_media(self, media):
         async with self.provider.group_lock, self._command_lock:
             renderer = None
@@ -263,6 +282,7 @@ class FrontierPlayer(Player):
                 if self._ma_media is not None:
                     await self._stop_dmr(renderer)
                 self._clear_media()
+                await self._apply_group_network_optimisation()
                 url, codec = await self._resolve_url(media)
                 metadata = self._transport_metadata(media, url, codec)
                 uri_attempted = True

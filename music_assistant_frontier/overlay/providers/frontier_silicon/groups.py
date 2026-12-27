@@ -6,7 +6,7 @@ import asyncio
 import re
 from dataclasses import dataclass
 
-from .fsapi import FSError
+from .fsapi import FSError, TRANSPORT_OPTIMISATION
 
 NONE, CLIENT, SERVER = 0, 1, 2
 
@@ -45,6 +45,25 @@ async def read_group(api) -> GroupState:
 def same_group(leader: GroupState, child: GroupState) -> bool:
     return bool(leader.role == SERVER and child.role == CLIENT and
                 leader.group_id and leader.group_id == child.group_id)
+
+
+async def apply_transport_optimisation(radio, choice):
+    """Apply a selected hardware setting only to a confirmed native leader."""
+    if choice not in ("off", "on") or not radio.group.known or radio.group.role != SERVER or radio.group.attached == 0:
+        return
+    desired = int(choice == "on")
+    try:
+        current = await radio.api.get(TRANSPORT_OPTIMISATION)
+        if type(current) is not int or current not in (0, 1):
+            raise FSError("Transport optimisation is not readable")
+        if current == desired:
+            return
+        await radio.api.set(TRANSPORT_OPTIMISATION, desired)
+        if await radio.api.get(TRANSPORT_OPTIMISATION) != desired:
+            raise FSError("Transport optimisation was not confirmed")
+        radio.logger.info("Frontier group network optimisation: %s", choice)
+    except FSError as err:
+        radio.logger.warning("Frontier group network optimisation unchanged/unconfirmed: %s", err)
 
 
 def native_udn(rows: list[dict], ip: str) -> str:
