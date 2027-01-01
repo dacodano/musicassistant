@@ -1,3 +1,8 @@
+# 2.10.16.36 – Native DSP diagnostics
+
+- Trace the existing EQ preset list read, active preset and MA's published sound-mode state at INFO level.
+- No additional device requests, no changes to playback, grouping, preset selection or configuration.
+
 # 2.10.16.34 – Native per-device sound profiles
 
 - Expose the EQ presets advertised by each physical Frontier receiver through MA's existing sound mode menu; read back the active profile and confirm selections.

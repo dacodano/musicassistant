@@ -1,6 +1,6 @@
 # Native Frontier – separate test app
 
-**Version:** 2.10.16.34. **App:** Music Assistant Frontier (slug
+**Version:** 2.10.16.36. **App:** Music Assistant Frontier (slug
 `music_assistant_covela_frontier`). The earlier stable app is not upgraded.
 Both server instances use the same host ports; stop all other Music Assistant
 server apps before starting this one. Do not copy or restore the older app's
@@ -25,6 +25,11 @@ readback. This is hardware EQ, not MA audio processing. No virtual group-level
 setting is provided; select each receiver directly even when grouped. The menu
 appears when the receiver advertises multiple profiles after polling while on.
 Grouped-client writes depend on the receiver firmware accepting the EQ command.
+
+In .36, search the MA application log for `Frontier DSP` to compare the
+radio's preset list, active preset and published MA player state. The state
+line is emitted on changes only. EQ list and readback use the existing .34
+polling interval and requests.
 
 ## Setup
 
