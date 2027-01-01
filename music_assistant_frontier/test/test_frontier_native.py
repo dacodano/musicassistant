@@ -6,13 +6,11 @@ import unittest
 from unittest.mock import AsyncMock, Mock
 from xml.etree import ElementTree as ET
 
-from music_assistant.providers.frontier_silicon.fsapi import parse, decode_value, decode_list, FSAPI, FSError, TRANSPORT_OPTIMISATION, EQ_PRESET, EQ_PRESETS
+from music_assistant.providers.frontier_silicon.fsapi import parse, decode_value, decode_list, FSAPI, FSError, TRANSPORT_OPTIMISATION
 from music_assistant.providers.frontier_silicon.groups import GroupState, change_members, native_udn, read_group, apply_transport_optimisation
 from music_assistant.providers.frontier_silicon.metadata import didl
-from music_assistant.providers.frontier_silicon.player import FrontierPlayer, GROUP_PCM_OVERRIDE, CONF_GROUP_PCM, group_network_config, GROUP_NETWORK_OVERRIDE, CONF_GROUP_NETWORK, parse_eq_presets
+from music_assistant.providers.frontier_silicon.player import FrontierPlayer, GROUP_PCM_OVERRIDE, CONF_GROUP_PCM, group_network_config, GROUP_NETWORK_OVERRIDE, CONF_GROUP_NETWORK
 from music_assistant.providers.frontier_silicon.provider import FrontierProvider
-from music_assistant_models.enums import PlayerFeature
-from music_assistant_models.errors import PlayerCommandFailed
 
 UDN = "12345678-1234-1234-1234-123456789abc"
 
@@ -29,84 +27,6 @@ class Radio:
 
 
 class NativeTests(unittest.IsolatedAsyncioTestCase):
-    def eq_radio(self, ip, role, rows, current):
-        radio = Radio(ip)
-        radio.group = GroupState(role, "g" if role else None)
-        radio._command_lock = asyncio.Lock()
-        radio._last_eq_refresh = None
-        radio._eq_presets = {}
-        radio._attr_sound_mode_list = []
-        radio._attr_active_sound_mode = None
-        radio._attr_supported_features = set()
-        radio._optional = FrontierPlayer._optional.__get__(radio)
-        radio._refresh_sound_modes = FrontierPlayer._refresh_sound_modes.__get__(radio)
-        radio.api.list.return_value = rows
-        radio.api.get = AsyncMock(return_value=current)
-        radio.update_state = Mock()
-        return radio
-
-    async def test_native_eq_per_receiver(self):
-        master = self.eq_radio("192.168.7.40", 2, [
-            {"key": "0", "label": "Normal"}, {"key": "3", "label": "Rock"},
-        ], 0)
-        client = self.eq_radio("192.168.7.31", 1, [
-            {"key": "1", "label": "Pop"}, {"key": "7", "label": "Jazz"},
-        ], 1)
-        for radio in (master, client):
-            await radio._refresh_sound_modes()
-            radio.api.list.assert_awaited_once_with(EQ_PRESETS)
-            self.assertIn(PlayerFeature.SELECT_SOUND_MODE, radio._attr_supported_features)
-        self.assertEqual([(m.id, m.name) for m in client._attr_sound_mode_list],
-                         [("frontier_eq_1", "Pop"), ("frontier_eq_7", "Jazz")])
-        self.assertEqual(client._attr_active_sound_mode, "frontier_eq_1")
-        client.api.get.side_effect = [1, 7]
-        await FrontierPlayer.select_sound_mode(client, "frontier_eq_7")
-        client.api.set.assert_awaited_once_with(EQ_PRESET, 7)
-        master.api.set.assert_not_awaited()
-        client.ensure_power.assert_not_awaited()
-        client.stop_for_group.assert_not_awaited()
-        client.refresh_group.assert_not_awaited()
-        self.assertEqual(client._attr_active_sound_mode, "frontier_eq_7")
-        self.assertEqual(master._attr_active_sound_mode, "frontier_eq_0")
-        client.api.get.side_effect = None
-        client.api.get.return_value = 1
-        await client._refresh_sound_modes()
-        self.assertEqual(client._attr_active_sound_mode, "frontier_eq_1")
-
-    async def test_native_eq_unsupported_and_invalid(self):
-        radio = self.eq_radio("192.168.7.31", 1, [], None)
-        await radio._refresh_sound_modes()
-        self.assertNotIn(PlayerFeature.SELECT_SOUND_MODE, radio._attr_supported_features)
-        radio.api.get.assert_not_awaited()
-        with self.assertRaises(PlayerCommandFailed):
-            await FrontierPlayer.select_sound_mode(radio, "frontier_eq_7")
-        radio.api.set.assert_not_awaited()
-        radio.api.list.return_value = [{"key": "5", "label": "Rock"}]
-        radio.api.get.return_value = 0
-        with self.assertRaises(PlayerCommandFailed):
-            await FrontierPlayer.select_sound_mode(radio, "frontier_eq_7")
-        radio.api.set.assert_not_awaited()
-        with self.assertRaises(PlayerCommandFailed):
-            await FrontierPlayer.select_sound_mode(radio, "frontier_eq_5")
-        self.assertIsNone(radio._attr_active_sound_mode)
-        radio.api.list.side_effect = FSError("temporary failure")
-        await radio._refresh_sound_modes()
-        self.assertEqual(radio._attr_sound_mode_list[0].name, "Rock")
-
-    async def test_native_eq_fsapi_allowlist(self):
-        root = parse(b'<fsapiResponse><status>FS_OK</status><item key="4"><field name="label"><c8_array>Rock</c8_array></field></item><listend/></fsapiResponse>')
-        api = FSAPI(None, "192.168.7.40", "1234")
-        api._request = AsyncMock(return_value=root)
-        self.assertEqual(parse_eq_presets(await api.list(EQ_PRESETS)), {4: "Rock"})
-        api._request.assert_awaited_once_with("LIST_GET_NEXT", EQ_PRESETS + "/-1", {"maxItems": "100"})
-        await api.set(EQ_PRESET, 4)
-        api._request.assert_awaited_with("SET", EQ_PRESET, {"value": "4"})
-        for value in (True, -1, 256, "4"):
-            with self.assertRaises(ValueError):
-                await api.set(EQ_PRESET, value)
-        self.assertEqual(parse_eq_presets([{"key": "256", "label": "bad"},
-                         {"key": "1", "label": ""}, {"key": "3", "label": " Pop "}]), {3: "Pop"})
-
     async def test_group_network_defaults_off(self):
         self.assertEqual(group_network_config().default_value, "off")
         radio = Radio("192.168.7.40")

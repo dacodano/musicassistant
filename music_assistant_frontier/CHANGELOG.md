@@ -1,3 +1,8 @@
+# 2.10.16.35 – Restore stable .33 playback implementation
+
+- Revert the native DSP sound mode polling and selection introduced in .34 after reports of unexpected resume/power-on on standalone receivers.
+- Restore the exact .33 provider, stream, group and regression-test code. The underlying cause of the reported behavior remains unconfirmed; validate standalone pause and power-off after updating.
+
 # 2.10.16.34 – Native per-device sound profiles
 
 - Expose the EQ presets advertised by each physical Frontier receiver through MA's existing sound mode menu; read back the active profile and confirm selections.

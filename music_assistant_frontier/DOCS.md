@@ -1,6 +1,6 @@
 # Native Frontier – separate test app
 
-**Version:** 2.10.16.34. **App:** Music Assistant Frontier (slug
+**Version:** 2.10.16.35. **App:** Music Assistant Frontier (slug
 `music_assistant_covela_frontier`). The earlier stable app is not upgraded.
 Both server instances use the same host ports; stop all other Music Assistant
 server apps before starting this one. Do not copy or restore the older app's
@@ -14,17 +14,6 @@ Home Assistant app repository identity, not an in-place update from the
 old repository. Keep the existing app and its data; make a backup before
 migration. Stop the old app before starting the new one because they use
 the same ports. Do not remove the old app until the new instance is tested.
-
-## Native sound profiles
-
-Open the three-dot menu of a physical Frontier player and select its sound mode
-(Klangprofil, depending on the MA language). Profiles are read from that radio's
-own FSAPI EQ preset list; names and availability can differ between models.
-The selected profile is read from the receiver and changes are verified by
-readback. This is hardware EQ, not MA audio processing. No virtual group-level
-setting is provided; select each receiver directly even when grouped. The menu
-appears when the receiver advertises multiple profiles after polling while on.
-Grouped-client writes depend on the receiver firmware accepting the EQ command.
 
 ## Setup
 

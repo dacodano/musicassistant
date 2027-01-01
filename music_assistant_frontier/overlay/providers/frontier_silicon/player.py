@@ -15,14 +15,14 @@ from music_assistant_models.enums import (
     ConfigEntryType, ContentType, IdentifierType, MediaType, PlaybackState, PlayerFeature,
 )
 from music_assistant_models.errors import PlayerCommandFailed
-from music_assistant_models.player import DeviceInfo, PlayerSource, PlayerSoundMode
+from music_assistant_models.player import DeviceInfo, PlayerSource
 
 from music_assistant.constants import (
     CONF_ENTRY_FLOW_MODE, CONF_ENTRY_OUTPUT_CODEC_HIDDEN, CONF_OUTPUT_CODEC,
 )
 from music_assistant.models.player import Player
 
-from .fsapi import EQ_PRESET, EQ_PRESETS, FSError, endpoint_host
+from .fsapi import FSError, endpoint_host
 from .groups import CLIENT, SERVER, GroupState, read_group, same_group, apply_transport_optimisation
 from .metadata import didl
 
@@ -59,21 +59,6 @@ def group_network_config():
                        advanced=False)
 
 
-def parse_eq_presets(rows):
-    """Use only the labels and numeric keys advertised by this physical radio."""
-    presets = {}
-    for row in rows:
-        key = row.get("key")
-        label = row.get("label")
-        if (not isinstance(key, str) or not key.isascii() or not key.isdecimal()
-                or len(key) > 3 or not isinstance(label, str) or not label.strip()):
-            continue
-        key = int(key)
-        if 0 <= key <= 255:
-            presets[key] = label.strip()
-    return presets
-
-
 class FrontierPlayer(Player):
     """Native player with hardware grouping, power and source state."""
 
@@ -100,8 +85,6 @@ class FrontierPlayer(Player):
         self._mode = None
         self._steps = None
         self._last_mode_refresh = 0.0
-        self._last_eq_refresh = None
-        self._eq_presets = {}
         self._attr_device_info = DeviceInfo(model="Frontier Smart Radio", manufacturer="Frontier Silicon")
         self._attr_device_info.ip_address = api.ip
         if renderer_id:
@@ -168,11 +151,6 @@ class FrontierPlayer(Player):
             self._renderer = None
             self._renderer_url = None
             self._last_mode_refresh = 0
-            self._last_eq_refresh = None
-            self._eq_presets = {}
-            self._attr_sound_mode_list = []
-            self._attr_active_sound_mode = None
-            self._attr_supported_features.discard(PlayerFeature.SELECT_SOUND_MODE)
 
     def renderer_location_changed(self, location):
         if self._renderer_url and location != self._renderer_url:
@@ -283,57 +261,6 @@ class FrontierPlayer(Player):
                     await asyncio.sleep(.5)
                 raise FSError("Radio did not confirm source change")
         except (FSError, UpnpError) as err:
-            raise PlayerCommandFailed(str(err)) from None
-
-    async def _refresh_sound_modes(self, *, force=False):
-        """Read the hardware EQ independently of the active source or group role."""
-        now = time.monotonic()
-        if force or self._last_eq_refresh is None or now - self._last_eq_refresh >= 300:
-            self._last_eq_refresh = now
-            try:
-                rows = await self.api.list(EQ_PRESETS)
-            except FSError:
-                if force:
-                    raise
-            else:
-                self._eq_presets = parse_eq_presets(rows)
-                self._attr_sound_mode_list = [
-                    PlayerSoundMode(id=f"frontier_eq_{key}", name=label)
-                    for key, label in self._eq_presets.items()
-                ]
-                if self._eq_presets:
-                    self._attr_supported_features.add(PlayerFeature.SELECT_SOUND_MODE)
-                else:
-                    self._attr_supported_features.discard(PlayerFeature.SELECT_SOUND_MODE)
-        actual = await self._optional(EQ_PRESET) if self._eq_presets else None
-        self._attr_active_sound_mode = (
-            f"frontier_eq_{actual}" if type(actual) is int and actual in self._eq_presets else None
-        )
-
-    async def select_sound_mode(self, sound_mode: str):
-        """Write only the addressed receiver's EQ preset; never touch its transport."""
-        try:
-            async with self._command_lock:
-                try:
-                    await self._refresh_sound_modes(force=True)
-                    key = next((key for key in self._eq_presets
-                                if sound_mode == f"frontier_eq_{key}"), None)
-                    if key is None:
-                        raise FSError("Unknown or unavailable native sound mode")
-                    await self.api.set(EQ_PRESET, key)
-                    for _ in range(3):
-                        actual = await self._optional(EQ_PRESET)
-                        self._attr_active_sound_mode = (
-                            f"frontier_eq_{actual}" if type(actual) is int
-                            and actual in self._eq_presets else None
-                        )
-                        if type(actual) is int and actual == key:
-                            return
-                        await asyncio.sleep(.2)
-                    raise FSError("Radio did not confirm sound mode change")
-                finally:
-                    self.update_state()
-        except FSError as err:
             raise PlayerCommandFailed(str(err)) from None
 
     async def _apply_group_network_optimisation(self):
@@ -492,7 +419,6 @@ class FrontierPlayer(Player):
                     self._clear_media()
                     self._attr_playback_state = PlaybackState.IDLE
                     return
-                await self._refresh_sound_modes()
                 if self._steps is None:
                     self._steps = await self._optional("sys.caps.volumeSteps")
                 volume = await self._optional("sys.audio.volume")
