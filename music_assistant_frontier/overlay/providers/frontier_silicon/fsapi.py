@@ -12,6 +12,8 @@ from aiohttp import ClientError, ClientTimeout
 NETWORKS = tuple(IPv4Network(x) for x in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"))
 MAX_XML = 65536
 TRANSPORT_OPTIMISATION = "multiroom.device.transportOptimisation"
+EQ_PRESET = "sys.audio.eqPreset"
+EQ_PRESETS = "sys.caps.eqPresets"
 READ = frozenset({
     "sys.info.friendlyName", "sys.info.version", "sys.info.dmruuid", "sys.info.radioId",
     "sys.power", "sys.audio.volume", "sys.audio.mute", "sys.caps.volumeSteps", "sys.mode",
@@ -19,15 +21,15 @@ READ = frozenset({
     "play.info.artist", "play.info.album", "play.info.duration", "play.info.graphicUri",
     "multiroom.group.state", "multiroom.group.id", "multiroom.group.name",
     "multiroom.group.streamable", "multiroom.group.attachedClients",
-    TRANSPORT_OPTIMISATION,
+    TRANSPORT_OPTIMISATION, EQ_PRESET,
     "multiroom.caps.protocolVersion", "multiroom.device.clientStatus", "multiroom.device.serverStatus",
 })
 WRITE = frozenset({
     "sys.power", "sys.audio.volume", "sys.audio.mute", "sys.mode", "play.control",
     "multiroom.group.create", "multiroom.group.destroy", "multiroom.group.addClient",
-    "multiroom.group.removeClient", "multiroom.group.state", TRANSPORT_OPTIMISATION,
+    "multiroom.group.removeClient", "multiroom.group.state", TRANSPORT_OPTIMISATION, EQ_PRESET,
 })
-LIST = frozenset({"sys.caps.validModes", "multiroom.device.listAll"})
+LIST = frozenset({"sys.caps.validModes", "multiroom.device.listAll", EQ_PRESETS})
 UNSUPPORTED = {"FS_NODE_DOES_NOT_EXIST", "FS_NODE_BLOCKED", "FS_NODE_NOT_IMPLEMENTED", "FS_NOT_IMPLEMENTED"}
 
 
@@ -110,6 +112,8 @@ class FSAPI:
             raise ValueError("Node is not in the write allowlist")
         if node == TRANSPORT_OPTIMISATION and (type(value) is not int or value not in (0, 1)):
             raise ValueError("Transport optimisation must be 0 or 1")
+        if node == EQ_PRESET and (type(value) is not int or not 0 <= value <= 255):
+            raise ValueError("EQ preset must be an unsigned 8-bit key")
         root = await self._request("SET", node, {"value": str(value)})
         self._check(root, node)
 

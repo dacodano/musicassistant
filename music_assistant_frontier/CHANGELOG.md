@@ -1,3 +1,9 @@
+# 2.10.16.34 – Native per-device sound profiles
+
+- Expose the EQ presets advertised by each physical Frontier receiver through MA's existing sound mode menu; read back the active profile and confirm selections.
+- No sound mode on virtual groups. The physical receiver is addressed directly, including while grouped; unsupported devices remain usable. No stream, codec, power, source or group changes.
+- Hardware acceptance on individual models and grouped clients still needs verification.
+
 # 2.10.16.33 – Network optimisation off by default
 
 - Native Frontier groups and leader fallback now default to off. Explicitly saved options remain selectable. No change to audio codecs or group synchronisation.
