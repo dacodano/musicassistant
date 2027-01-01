@@ -1,6 +1,6 @@
 # Native Frontier – separate test app
 
-**Version:** 2.10.16.36. **App:** Music Assistant Frontier (slug
+**Version:** 2.10.16.37. **App:** Music Assistant Frontier (slug
 `music_assistant_covela_frontier`). The earlier stable app is not upgraded.
 Both server instances use the same host ports; stop all other Music Assistant
 server apps before starting this one. Do not copy or restore the older app's
@@ -18,7 +18,7 @@ the same ports. Do not remove the old app until the new instance is tested.
 ## Native sound profiles
 
 Open the three-dot menu of a physical Frontier player and select its sound mode
-(Klangprofil, depending on the MA language). Profiles are read from that radio's
+(German UI: **Tonmodus auswählen**, in the physical player menu, not the queue menu). Profiles are read from that radio's
 own FSAPI EQ preset list; names and availability can differ between models.
 The selected profile is read from the receiver and changes are verified by
 readback. This is hardware EQ, not MA audio processing. No virtual group-level
@@ -26,10 +26,11 @@ setting is provided; select each receiver directly even when grouped. The menu
 appears when the receiver advertises multiple profiles after polling while on.
 Grouped-client writes depend on the receiver firmware accepting the EQ command.
 
-In .36, search the MA application log for `Frontier DSP` to compare the
-radio's preset list, active preset and published MA player state. The state
-line is emitted on changes only. EQ list and readback use the existing .34
-polling interval and requests.
+The temporary .36 DSP diagnostic logging is removed in .37. EQ list refresh
+and active preset readback are unchanged. The Block C preset list, active
+profile changes made via UNDOK, and publication to MA have been confirmed
+on hardware. Per-model and grouped-client write acceptance remain separate
+from this readback verification.
 
 ## Setup
 

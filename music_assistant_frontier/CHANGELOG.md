@@ -1,3 +1,9 @@
+# 2.10.16.37 – Stable native sound profiles
+
+- Remove temporary .36 DSP diagnostic messages and their logging-only regression test. Keep all EQ functionality and polling behavior identical to .34/.36.
+- Document the German MA menu label **Tonmodus auswählen**. Block C preset discovery, external EQ changes and MA state publication confirmed on hardware.
+- No changes to playback, grouping, codecs, power, configuration keys or base image.
+
 # 2.10.16.36 – Native DSP diagnostics
 
 - Trace the existing EQ preset list read, active preset and MA's published sound-mode state at INFO level.

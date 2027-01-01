@@ -34,8 +34,6 @@ class NativeTests(unittest.IsolatedAsyncioTestCase):
         radio.group = GroupState(role, "g" if role else None)
         radio._command_lock = asyncio.Lock()
         radio._last_eq_refresh = None
-        radio._last_eq_log_state = None
-        radio.logger = Mock()
         radio._eq_presets = {}
         radio._attr_sound_mode_list = []
         radio._attr_active_sound_mode = None
@@ -94,28 +92,6 @@ class NativeTests(unittest.IsolatedAsyncioTestCase):
         radio.api.list.side_effect = FSError("temporary failure")
         await radio._refresh_sound_modes()
         self.assertEqual(radio._attr_sound_mode_list[0].name, "Rock")
-
-    async def test_native_eq_diagnostic_state(self):
-        radio = self.eq_radio("192.168.7.31", 0, [
-            {"key": "0", "label": "Normal"}, {"key": "2", "label": "Pop"},
-        ], 2)
-        await radio._refresh_sound_modes()
-        radio.state = SimpleNamespace(
-            powered=True, available=True, supported_features=radio._attr_supported_features,
-            sound_mode_list=radio._attr_sound_mode_list,
-            active_sound_mode=radio._attr_active_sound_mode,
-        )
-        radio.logger.reset_mock()
-        FrontierPlayer._log_sound_mode_state(radio)
-        FrontierPlayer._log_sound_mode_state(radio)
-        radio.logger.info.assert_called_once()
-        self.assertIn(("frontier_eq_2", "Pop", False), radio.logger.info.call_args.args[-2])
-        radio.state.sound_mode_list = []
-        FrontierPlayer._log_sound_mode_state(radio)
-        self.assertEqual(radio.logger.info.call_count, 2)
-        radio.api.list.assert_awaited_once_with(EQ_PRESETS)
-        radio.api.get.assert_awaited_once_with(EQ_PRESET)
-        radio.api.set.assert_not_awaited()
 
     async def test_native_eq_fsapi_allowlist(self):
         root = parse(b'<fsapiResponse><status>FS_OK</status><item key="4"><field name="label"><c8_array>Rock</c8_array></field></item><listend/></fsapiResponse>')

@@ -101,7 +101,6 @@ class FrontierPlayer(Player):
         self._steps = None
         self._last_mode_refresh = 0.0
         self._last_eq_refresh = None
-        self._last_eq_log_state = None
         self._eq_presets = {}
         self._attr_device_info = DeviceInfo(model="Frontier Smart Radio", manufacturer="Frontier Silicon")
         self._attr_device_info.ip_address = api.ip
@@ -289,19 +288,15 @@ class FrontierPlayer(Player):
     async def _refresh_sound_modes(self, *, force=False):
         """Read the hardware EQ independently of the active source or group role."""
         now = time.monotonic()
-        list_due = force or self._last_eq_refresh is None or now - self._last_eq_refresh >= 300
-        if list_due:
+        if force or self._last_eq_refresh is None or now - self._last_eq_refresh >= 300:
             self._last_eq_refresh = now
             try:
                 rows = await self.api.list(EQ_PRESETS)
-            except FSError as err:
-                self.logger.info("Frontier DSP %s: EQ list read failed: %s", self.radio_name, err)
+            except FSError:
                 if force:
                     raise
             else:
                 self._eq_presets = parse_eq_presets(rows)
-                self.logger.info("Frontier DSP %s: EQ list rows=%r parsed=%r",
-                                 self.radio_name, rows, self._eq_presets)
                 self._attr_sound_mode_list = [
                     PlayerSoundMode(id=f"frontier_eq_{key}", name=label)
                     for key, label in self._eq_presets.items()
@@ -310,33 +305,10 @@ class FrontierPlayer(Player):
                     self._attr_supported_features.add(PlayerFeature.SELECT_SOUND_MODE)
                 else:
                     self._attr_supported_features.discard(PlayerFeature.SELECT_SOUND_MODE)
-        previous_active = self._attr_active_sound_mode
         actual = await self._optional(EQ_PRESET) if self._eq_presets else None
         self._attr_active_sound_mode = (
             f"frontier_eq_{actual}" if type(actual) is int and actual in self._eq_presets else None
         )
-        if list_due or previous_active != self._attr_active_sound_mode:
-            self.logger.info("Frontier DSP %s: EQ active raw=%r mapped=%r",
-                             self.radio_name, actual, self._attr_active_sound_mode)
-
-    def _log_sound_mode_state(self):
-        """Trace the state MA publishes, without additional device requests."""
-        state = self.state
-        own = tuple((m.id, m.name, m.passive) for m in self._attr_sound_mode_list)
-        published = tuple((m.id, m.name, m.passive) for m in state.sound_mode_list)
-        snapshot = (
-            state.powered, state.available,
-            PlayerFeature.SELECT_SOUND_MODE in self._attr_supported_features,
-            PlayerFeature.SELECT_SOUND_MODE in state.supported_features,
-            own, published, state.active_sound_mode,
-        )
-        if snapshot != self._last_eq_log_state:
-            self._last_eq_log_state = snapshot
-            self.logger.info(
-                "Frontier DSP %s: MA state power=%r available=%r own_feature=%r "
-                "published_feature=%r own_modes=%r published_modes=%r active=%r",
-                self.radio_name, *snapshot,
-            )
 
     async def select_sound_mode(self, sound_mode: str):
         """Write only the addressed receiver's EQ preset; never touch its transport."""
@@ -556,7 +528,6 @@ class FrontierPlayer(Player):
             finally:
                 self.provider.publish_groups()
                 self.update_state()
-                self._log_sound_mode_state()
 
     async def _optional(self, node):
         try:
